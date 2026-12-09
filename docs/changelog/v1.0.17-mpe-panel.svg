@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1220"/>
+      <stop offset="1" stop-color="#070a12"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2130"/>
+      <stop offset="1" stop-color="#11151d"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ee0c0"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ee0c0"/>
+      <stop offset="1" stop-color="#7c9cff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="560" fill="url(#bg)"/>
+  <text x="40" y="52" fill="#e8eefc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="600">MPE 演奏 · 声部实时面板</text>
+  <text x="40" y="80" fill="#7d8aa5" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">自动检测 MPE 设备 · 按通道展示上/下行声部、压力与滑音</text>
+
+  <rect x="40" y="104" width="880" height="412" rx="14" fill="url(#card)" stroke="#2a3347"/>
+  <rect x="40" y="104" width="880" height="2" fill="url(#accent)"/>
+
+  <text x="68" y="145" fill="#e8eefc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="16" font-weight="600">MPE 演奏</text>
+  <rect x="162" y="124" width="120" height="26" rx="13" fill="rgba(94,224,192,0.12)" stroke="rgba(94,224,192,0.5)"/>
+  <text x="222" y="142" fill="#5ee0c0" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">自动检测：ON</text>
+
+  <text x="540" y="145" fill="#9fb0cc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">主通道 1</text>
+  <text x="636" y="145" fill="#9fb0cc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">上行 15</text>
+  <text x="732" y="145" fill="#9fb0cc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">下行 15</text>
+  <text x="828" y="145" fill="#9fb0cc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">滑音 48</text>
+
+  <line x1="68" y1="164" x2="892" y2="164" stroke="#2a3347"/>
+
+  <!-- 声部行 -->
+  <g font-family="JetBrains Mono, Consolas, monospace" font-size="13">
+    <rect x="68" y="180" width="824" height="52" rx="8" fill="rgba(94,224,192,0.07)" stroke="rgba(94,224,192,0.25)"/>
+    <text x="88" y="211" fill="#5ee0c0" font-weight="700">CH 2</text>
+    <text x="146" y="211" fill="#e8eefc">C4</text>
+    <text x="186" y="211" fill="#7d8aa5" font-size="11">note 60</text>
+    <rect x="268" y="196" width="420" height="8" rx="4" fill="#141a26"/>
+    <rect x="268" y="196" width="352" height="8" rx="4" fill="url(#bar)"/>
+    <text x="706" y="211" fill="#9fb0cc" font-size="11">pressure 106</text>
+    <text x="806" y="211" fill="#9fb0cc" font-size="11">bend +2</text>
+
+    <rect x="68" y="244" width="824" height="52" rx="8" fill="rgba(124,156,255,0.07)" stroke="rgba(124,156,255,0.22)"/>
+    <text x="88" y="275" fill="#7c9cff" font-weight="700">CH 3</text>
+    <text x="146" y="275" fill="#e8eefc">E4</text>
+    <text x="186" y="275" fill="#7d8aa5" font-size="11">note 64</text>
+    <rect x="268" y="260" width="420" height="8" rx="4" fill="#141a26"/>
+    <rect x="268" y="260" width="286" height="8" rx="4" fill="url(#bar)"/>
+    <text x="706" y="275" fill="#9fb0cc" font-size="11">pressure 86</text>
+    <text x="806" y="275" fill="#9fb0cc" font-size="11">bend -1</text>
+
+    <rect x="68" y="308" width="824" height="52" rx="8" fill="rgba(94,224,192,0.05)" stroke="rgba(94,224,192,0.18)"/>
+    <text x="88" y="339" fill="#5ee0c0" font-weight="700">CH 4</text>
+    <text x="146" y="339" fill="#e8eefc">G3</text>
+    <text x="186" y="339" fill="#7d8aa5" font-size="11">note 55</text>
+    <rect x="268" y="324" width="420" height="8" rx="4" fill="#141a26"/>
+    <rect x="268" y="324" width="214" height="8" rx="4" fill="url(#bar)"/>
+    <text x="706" y="339" fill="#9fb0cc" font-size="11">pressure 64</text>
+    <text x="806" y="339" fill="#9fb0cc" font-size="11">bend 0</text>
+
+    <rect x="68" y="372" width="824" height="52" rx="8" fill="rgba(251,191,36,0.05)" stroke="rgba(251,191,36,0.18)"/>
+    <text x="88" y="403" fill="#fbbf24" font-weight="700">CH 5</text>
+    <text x="146" y="403" fill="#e8eefc">B4</text>
+    <text x="186" y="403" fill="#7d8aa5" font-size="11">note 71</text>
+    <rect x="268" y="388" width="420" height="8" rx="4" fill="#141a26"/>
+    <rect x="268" y="388" width="160" height="8" rx="4" fill="url(#bar)"/>
+    <text x="706" y="403" fill="#9fb0cc" font-size="11">pressure 48</text>
+    <text x="806" y="403" fill="#9fb0cc" font-size="11">bend +1</text>
+
+    <text x="68" y="458" fill="#5f6c85" font-size="11">空闲通道 6–16 · 等待 MPE 声部接入</text>
+  </g>
+
+  <rect x="68" y="478" width="824" height="24" rx="6" fill="#141a26" stroke="#2a3347"/>
+  <text x="80" y="494" fill="#7d8aa5" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="11">提示：设备开启 MPE 后自动识别；识别不到时可在面板中手动开启 MPE 模式。</text>
+</svg>

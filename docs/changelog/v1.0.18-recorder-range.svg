@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1220"/>
+      <stop offset="1" stop-color="#070a12"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2130"/>
+      <stop offset="1" stop-color="#11151d"/>
+    </linearGradient>
+    <linearGradient id="accent2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ee0c0"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="560" fill="url(#bg2)"/>
+  <text x="40" y="52" fill="#e8eefc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" font-weight="600">录音卷帘 · 全音域 C1–G9</text>
+  <text x="40" y="80" fill="#7d8aa5" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13">104 个琴键可滚动 · 行高随窗口拉伸 · 播放头与录制内容自动定位</text>
+
+  <rect x="40" y="104" width="880" height="412" rx="14" fill="url(#card2)" stroke="#2a3347"/>
+  <rect x="40" y="104" width="880" height="2" fill="url(#accent2)"/>
+
+  <!-- 顶部工具条 -->
+  <text x="68" y="142" fill="#e8eefc" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="16" font-weight="600">录制与回放</text>
+  <rect x="180" y="122" width="96" height="24" rx="12" fill="rgba(94,224,192,0.12)" stroke="rgba(94,224,192,0.45)"/>
+  <text x="228" y="139" fill="#5ee0c0" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="11" text-anchor="middle">C1 – G9</text>
+  <text x="296" y="139" fill="#7d8aa5" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12">104 键</text>
+
+  <!-- 标尺 -->
+  <rect x="68" y="158" width="792" height="20" fill="#0a0e15" stroke="#2a3347"/>
+  <g fill="#5f6c85" font-family="JetBrains Mono, Consolas, monospace" font-size="10">
+    <text x="112" y="172">1s</text>
+    <text x="212" y="172">2s</text>
+    <text x="312" y="172">3s</text>
+    <text x="412" y="172">4s</text>
+    <text x="512" y="172">5s</text>
+    <text x="612" y="172">6s</text>
+    <text x="712" y="172">7s</text>
+    <text x="812" y="172">8s</text>
+  </g>
+
+  <!-- 键盘 + 卷帘 -->
+  <g font-family="JetBrains Mono, Consolas, monospace" font-size="10">
+    <!-- 左侧琴键 -->
+    <rect x="68" y="178" width="44" height="306" fill="#101622" stroke="#2a3347"/>
+    <g>
+      <text x="74" y="196" fill="#c9d4ea">C9</text>
+      <text x="74" y="234" fill="#8a97b0">B8</text>
+      <text x="74" y="272" fill="#c9d4ea">C8</text>
+      <text x="74" y="310" fill="#c9d4ea">C7</text>
+      <text x="74" y="348" fill="#8a97b0">B6</text>
+      <text x="74" y="386" fill="#c9d4ea">C6</text>
+      <text x="74" y="424" fill="#8a97b0">B5</text>
+      <text x="74" y="462" fill="#c9d4ea">C5</text>
+    </g>
+    <line x1="68" y1="178" x2="112" y2="178" stroke="#2a3347"/>
+
+    <!-- 卷帘底 -->
+    <rect x="112" y="178" width="748" height="306" fill="#0a0e15" stroke="#2a3347"/>
+    <g stroke="#141a26" stroke-width="1">
+      <line x1="112" y1="216" x2="860" y2="216"/>
+      <line x1="112" y1="254" x2="860" y2="254"/>
+      <line x1="112" y1="292" x2="860" y2="292"/>
+      <line x1="112" y1="330" x2="860" y2="330"/>
+      <line x1="112" y1="368" x2="860" y2="368"/>
+      <line x1="112" y1="406" x2="860" y2="406"/>
+      <line x1="112" y1="444" x2="860" y2="444"/>
+    </g>
+
+    <!-- 音符块 -->
+    <rect x="150" y="380" width="74" height="12" rx="3" fill="#5ee0c0" opacity="0.9"/>
+    <rect x="236" y="342" width="96" height="12" rx="3" fill="#7c9cff" opacity="0.9"/>
+    <rect x="352" y="304" width="132" height="12" rx="3" fill="#5ee0c0" opacity="0.9"/>
+    <rect x="500" y="266" width="84" height="12" rx="3" fill="#fbbf24" opacity="0.9"/>
+    <rect x="600" y="228" width="120" height="12" rx="3" fill="#7c9cff" opacity="0.9"/>
+    <rect x="736" y="190" width="64" height="12" rx="3" fill="#5ee0c0" opacity="0.9"/>
+
+    <!-- 可视区提示 -->
+    <rect x="58" y="170" width="812" height="322" rx="8" fill="none" stroke="#38bdf8" stroke-dasharray="6 5" opacity="0.55"/>
+    <text x="836" y="192" fill="#38bdf8" font-size="10" text-anchor="end">可视区随窗口拉伸</text>
+  </g>
+
+  <!-- 右侧滚动条 -->
+  <rect x="868" y="178" width="8" height="306" rx="4" fill="#141a26"/>
+  <rect x="868" y="250" width="8" height="120" rx="4" fill="#5f6c85"/>
+
+  <!-- 底部控件 -->
+  <rect x="68" y="496" width="792" height="2" fill="#2a3347"/>
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="11" fill="#9fb0cc">
+    <text x="68" y="514">首次打开定位 C4 · 录制/导入音符超出视口时自动滚动 · 停靠时卷帘高度上限 220px</text>
+  </g>
+</svg>

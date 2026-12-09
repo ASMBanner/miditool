@@ -1,0 +1,27 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bMark" x1="300" y1="220" x2="780" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.55" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="bGlow" cx="0.32" cy="0.18" r="0.8">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.26"/>
+      <stop offset="0.6" stop-color="#22D3EE" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bRim" x1="120" y1="80" x2="900" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7DD3FC" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#22D3EE" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0EA5E9" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <rect x="28" y="28" width="968" height="968" rx="224" fill="#070C12"/>
+  <rect x="28" y="28" width="968" height="968" rx="224" fill="url(#bGlow)"/>
+  <rect x="43" y="43" width="938" height="938" rx="211" fill="none" stroke="url(#bRim)" stroke-width="6"/>
+  <g fill="none" stroke="url(#bMark)" stroke-width="96" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M382 258v508"/>
+    <path d="M382 258h168a122 122 0 0 1 0 244H382"/>
+    <path d="M382 502h200a132 132 0 0 1 0 264H382"/>
+  </g>
+</svg>
