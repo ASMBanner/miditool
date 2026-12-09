@@ -8,15 +8,15 @@ MIDI Studio 是一款基于 Electron + React + TypeScript 的桌面 MIDI 调试�
 
 ## 界面预览
 
-![MIDI Studio 主界面](docs/screenshots/main-window.png)
+[![MIDI Studio 主界面](https://github.com/user-attachments/assets/942874a2-74f3-4270-be28-501b87704658)](docs/screenshots/main-window.png)
 
 主工作区：左侧为消息卡片与任意消息发送，右侧为预设面板，中部为虚拟钢琴与 Pitch/Mod 滚轮，底部为 IN/OUT 双向监视器。
 
-![虚拟钢琴与滚轮](docs/screenshots/piano-wheel.png)
+[![虚拟钢琴与滚轮](https://github.com/user-attachments/assets/42c42fa2-f852-45a2-9e3a-733461409a06)](docs/screenshots/piano-wheel.png)
 
 彩虹键盘按音高分配色相，按住琴键时显示实时 Aftertouch 数值；力度越大颜色仅略微加深。
 
-![IN/OUT 事件监视器](docs/screenshots/monitors.png)
+[![IN/OUT 事件监视器](https://github.com/user-attachments/assets/4a4da1f7-65e1-4ebc-badf-73618714e8e9)](docs/screenshots/monitors.png)
 
 输入与输出各自独立的监视器，支持类型过滤、暂停、清空、跳转最新以及 CSV/JSON 导出。
 
