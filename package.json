@@ -1,7 +1,7 @@
 {
   "name": "asm-midi-tool",
   "productName": "ASM MIDI TOOL",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "description": "ASM MIDI TOOL - Web MIDI 调试与监听桌面工具",
   "main": "./out/main/index.js",
   "author": "Banner",

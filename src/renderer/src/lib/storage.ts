@@ -22,7 +22,15 @@ export const STORAGE_KEYS = {
   mpeInput: 'midi-studio.mpe.input',
   ccMap: 'midi-studio.cc.map',
   thruFx: 'midi-studio.thru.fx',
-  timed: 'midi-studio.timed'
+  timed: 'midi-studio.timed',
+  importedProfiles: 'midi-studio.profiles.imported',
+  profileSelected: 'midi-studio.profile.selected',
+  profileChannel: 'midi-studio.profile.channel',
+  profileMode: 'midi-studio.profile.mode',
+  profileValues: 'midi-studio.profile.values',
+  bench: 'midi-studio.bench',
+  patches: 'midi-studio.patches',
+  testseq: 'midi-studio.testseq'
 } as const
 
 export function loadJSON<T>(key: string, fallback: T): T {

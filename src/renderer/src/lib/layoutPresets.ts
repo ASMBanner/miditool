@@ -17,7 +17,11 @@ export const WIDGET_IDS: string[] = [
   'timed',
   ...MSG_ORDER.map((type) => `card:${type}`),
   'nrpn',
-  'raw'
+  'raw',
+  'profile',
+  'bench',
+  'patches',
+  'testseq'
 ]
 
 export type BuiltinLayoutId = 'minimal' | 'standard' | 'monitors' | 'full'

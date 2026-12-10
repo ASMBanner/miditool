@@ -6,12 +6,16 @@ import { MessageCard } from './components/MessageCard'
 import { MonitorCard, defaultMonitorHeight } from './components/Monitor'
 import { MpeCard } from './components/MpeCard'
 import { NrpnCard } from './components/NrpnCard'
+import { PatchLibraryCard } from './components/PatchLibraryCard'
 import { Piano } from './components/Piano'
 import type { AftertouchMode } from './components/Piano'
 import { Presets } from './components/Presets'
+import { ProfileCard } from './components/ProfileCard'
 import { RawSend } from './components/RawSend'
 import { RecorderCard } from './components/RecorderCard'
 import { RouterCard } from './components/RouterCard'
+import { BenchCard } from './components/BenchCard'
+import { TestSequenceCard } from './components/TestSequenceCard'
 import { SpaceMonitorCard } from './components/SpaceMonitorCard'
 import { SystemProfilesDialog } from './components/SystemProfilesDialog'
 import { ThruFxCard } from './components/ThruFxCard'
@@ -65,6 +69,7 @@ import type { ThruFxConfig } from './lib/thruFx'
 import { buildMidiFile, bytesToBase64, eventDuration, parseMidiFileInfo } from './lib/smf'
 import type { MidiFileInfo, RecordedEvent, RecordedNoteEdit } from './lib/smf'
 import { loadJSON, saveJSON, STORAGE_KEYS } from './lib/storage'
+import { emitMidiIn } from './lib/midiBus'
 import { WIDGET_IDS } from './lib/layoutPresets'
 import { isVirtualTarget } from './lib/virtualPorts'
 
@@ -658,6 +663,9 @@ export default function App() {
 
   const handleInbound = useCallback(
     (bytes: number[], device?: string) => {
+      // 广播给参数表、基准、补丁捕获与测试序列等模块
+      emitMidiIn(bytes, device)
+
       // 被动识别设备发来的 MPE：还原成员通道上的声部（只监听，不转发）
       if (!pausedRef.current && mpeInputOnRef.current) {
         const tracker = mpeInputRef.current
@@ -2449,6 +2457,10 @@ export default function App() {
     if (id === 'thrufx') return '直通处理'
     if (id === 'recorder') return '录制与回放'
     if (id === 'timed') return '定时发送'
+    if (id === 'profile') return '设备参数'
+    if (id === 'bench') return '延迟基准'
+    if (id === 'patches') return '补丁库'
+    if (id === 'testseq') return '测试序列'
     if (id === 'monitor:in') return '输入监视器'
     if (id === 'monitor:out') return '输出监视器'
     if (id.startsWith(SPACE_WIDGET_PREFIX)) {
@@ -3028,6 +3040,35 @@ export default function App() {
             onToggleCollapse={() => toggleCollapse(id)}
             onClear={() => clearSpaceEntries(space.id)}
           />
+        </Widget>
+      )
+    }
+
+    if (id === 'profile' || id === 'bench' || id === 'patches' || id === 'testseq') {
+      const isCollapsed = Boolean(collapsed[id])
+      if (detachedWidgets[id]) {
+        return renderDockedPlaceholder(id, 'card', widgetTitle(id))
+      }
+      const cardProps = {
+        collapsed: isCollapsed,
+        onToggleCollapse: () => toggleCollapse(id),
+        onSend: sendBytes,
+        onNotify: notify
+      }
+      return (
+        <Widget
+          key={id}
+          id={id}
+          kind="card"
+          collapsed={isCollapsed}
+          onMove={moveWidget}
+          onDetach={(position) => detachWidget(id, position)}
+          {...widgetSizeProps(id)}
+        >
+          {id === 'profile' && <ProfileCard {...cardProps} />}
+          {id === 'bench' && <BenchCard {...cardProps} />}
+          {id === 'patches' && <PatchLibraryCard {...cardProps} />}
+          {id === 'testseq' && <TestSequenceCard {...cardProps} />}
         </Widget>
       )
     }

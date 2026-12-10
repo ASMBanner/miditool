@@ -5952,3 +5952,350 @@ body.is-widget-dragging .widget:not(.is-dragging) {
   line-height: 1.5;
   color: var(--text-faint);
 }
+
+/* ============ 设备参数 / 基准 / 补丁 / 测试序列 ============ */
+.rd-body {
+  min-height: 0;
+}
+
+.rd-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.rd-toolbar .timed-field {
+  min-width: 96px;
+  flex: 0 1 auto;
+}
+
+.rd-toolbar .timed-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.rd-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rd-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+}
+
+.rd-count {
+  font-size: 10px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.rd-count.is-live {
+  color: var(--accent);
+}
+
+.rd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.rd-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.6fr) minmax(64px, 0.8fr) minmax(96px, 0.9fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.rd-row.is-active {
+  border-color: color-mix(in srgb, var(--tone, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 12%, transparent);
+}
+
+.rd-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-row-group {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.rd-row-addr,
+.rd-row-value {
+  color: var(--text-faint);
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pd-row {
+  grid-template-columns: minmax(120px, 1.6fr) auto auto auto;
+}
+
+.rd-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 9.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.rd-editor,
+.rd-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.rd-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.rd-editor-head .mono {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.rd-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rd-editor-row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--tone, var(--accent));
+}
+
+.rd-editor-row .timed-input {
+  min-height: 28px;
+  height: 28px;
+}
+
+.rd-editor-row > .timed-input.mono {
+  width: 76px;
+  flex: 0 0 auto;
+}
+
+.rd-range {
+  font-size: 10px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.rd-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.rd-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.rd-progress-bar {
+  height: 100%;
+  background: var(--tone, var(--accent));
+  transition: width 0.12s linear;
+}
+
+.rd-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.rd-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.rd-stat span {
+  font-size: 9.5px;
+  color: var(--text-faint);
+}
+
+.rd-stat strong {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.rd-hex {
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 10px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
+.rd-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.rd-diff-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 16px 1fr;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.rd-diff-offset {
+  color: var(--text-faint);
+}
+
+.rd-diff-a {
+  color: var(--c-sysex);
+}
+
+.rd-diff-b {
+  color: var(--c-pc);
+}
+
+.rd-diff-arrow {
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.ts-list {
+  gap: 5px;
+  max-height: 320px;
+}
+
+.ts-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.ts-row.is-active {
+  border-color: color-mix(in srgb, var(--tone, var(--accent)) 60%, transparent);
+}
+
+.ts-row.is-fail {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.ts-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-index {
+  width: 18px;
+  font-size: 10px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.ts-row-head .timed-input {
+  width: auto;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 6px;
+}
+
+.ts-row-head .ts-ch {
+  width: 48px;
+}
+
+.ts-row-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ts-row-body .timed-field {
+  min-width: 62px;
+}
+
+.ts-row-body .timed-input {
+  min-height: 24px;
+  height: 24px;
+}
+
+.ts-row-body .rd-search {
+  flex: 1 1 160px;
+}
+
+.ts-result.is-pass {
+  color: var(--c-sysex);
+  border-color: color-mix(in srgb, var(--c-sysex) 50%, transparent);
+}
+
+.ts-result.is-fail {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+.ts-detail {
+  font-size: 9.5px;
+  color: var(--text-faint);
+  word-break: break-all;
+}
