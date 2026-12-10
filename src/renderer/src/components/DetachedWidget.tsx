@@ -1,18 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMidi } from '../hooks/useMidi'
+import { emitMidiIn } from '../lib/midiBus'
 import { MAX_ZONE_FADE, MSG_META, ZONE_DEFAULTS, buildMessage, buildNrpn, clamp, normalizeZoneSplits } from '../lib/midi'
 import type { IdentityReply, LogEntry, MessageConfig, MsgType, NrpnConfig, OutputSpace, ZoneConfig } from '../lib/midi'
+import { BenchCard } from './BenchCard'
 import { DeviceBar } from './DeviceBar'
 import { DiagCard } from './DiagCard'
 import { MessageCard } from './MessageCard'
 import { MpeCard } from './MpeCard'
 import { NrpnCard } from './NrpnCard'
+import { PatchLibraryCard } from './PatchLibraryCard'
 import { Piano } from './Piano'
 import type { AftertouchMode } from './Piano'
+import { ProfileCard } from './ProfileCard'
 import { RawSend } from './RawSend'
 import { RecorderCard } from './RecorderCard'
 import { RouterCard } from './RouterCard'
 import { SpaceMonitorCard } from './SpaceMonitorCard'
+import { TestSequenceCard } from './TestSequenceCard'
 import { ThruFxCard } from './ThruFxCard'
 import { TimedSend } from './TimedSend'
 import { TransportCard } from './TransportCard'
@@ -88,7 +93,11 @@ const WIDGET_TITLES: Record<string, string> = {
   zones: '分区与分层',
   mpe: 'MPE 演奏',
   thrufx: '直通处理',
-  recorder: '录制与回放'
+  recorder: '录制与回放',
+  profile: '设备参数',
+  bench: '延迟基准',
+  patches: '补丁库',
+  testseq: '测试序列'
 }
 
 export function DetachedWidget({ id }: { id: string }) {
@@ -152,7 +161,29 @@ export function DetachedWidget({ id }: { id: string }) {
   const cardType: MsgType | null = id.startsWith('card:') ? (id.slice(5) as MsgType) : null
 
   const noop = useCallback(() => undefined, [])
-  const midi = useMidi(noop, { storageKey: `midi-studio.devices.widget.${id}` })
+  const [notice, setNotice] = useState('')
+  const noticeTimer = useRef<number | null>(null)
+  const notify = useCallback((text: string) => {
+    setNotice(text)
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 2600)
+  }, [])
+  useEffect(() => {
+    return () => {
+      if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
+    }
+  }, [])
+  const handleInbound = useCallback((bytes: number[], device?: string) => {
+    emitMidiIn(bytes, device)
+  }, [])
+  const midi = useMidi(handleInbound, { storageKey: `midi-studio.devices.widget.${id}` })
+  const sendBytes = useCallback(
+    (bytes: number[]) => {
+      midi.send(bytes)
+      return true
+    },
+    [midi]
+  )
 
   useEffect(() => {
     if (!api) return
@@ -363,6 +394,37 @@ export function DetachedWidget({ id }: { id: string }) {
           return true
         }}
         onToggleCollapse={() => undefined}
+      />
+    )
+  } else if (id === 'profile') {
+    body = (
+      <ProfileCard
+        collapsed={false}
+        onToggleCollapse={noop}
+        onSend={sendBytes}
+        onNotify={notify}
+      />
+    )
+  } else if (id === 'bench') {
+    body = (
+      <BenchCard collapsed={false} onToggleCollapse={noop} onSend={sendBytes} onNotify={notify} />
+    )
+  } else if (id === 'patches') {
+    body = (
+      <PatchLibraryCard
+        collapsed={false}
+        onToggleCollapse={noop}
+        onSend={sendBytes}
+        onNotify={notify}
+      />
+    )
+  } else if (id === 'testseq') {
+    body = (
+      <TestSequenceCard
+        collapsed={false}
+        onToggleCollapse={noop}
+        onSend={sendBytes}
+        onNotify={notify}
       />
     )
   } else if (id === 'instrument') {
@@ -609,6 +671,7 @@ export function DetachedWidget({ id }: { id: string }) {
           收回主窗口
         </button>
       </header>
+      {notice && <div className="detached-notice">{notice}</div>}
       <div className="detached-widget-body">{body}</div>
     </div>
   )

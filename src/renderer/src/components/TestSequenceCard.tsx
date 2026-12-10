@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveTextFile } from '../lib/files'
 import { onMidiIn } from '../lib/midiBus'
 import { parseHexInput, toHex } from '../lib/midi'
+import { LEVIASYNTH_PROFILE, paramAddress, selfCheckProfile } from '../lib/profiles'
+import type { ProfileSelfCheckReport } from '../lib/profiles'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '../lib/storage'
+import { DragGrip, WidgetClose, useWidgetDragStart } from './Widget'
 
 interface Props {
   collapsed: boolean
@@ -97,10 +100,12 @@ function stepBytes(step: Step): { bytes: number[]; error: string | null } {
 }
 
 export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify }: Props) {
+  const dragStart = useWidgetDragStart()
   const [steps, setSteps] = useState<Step[]>(loadSteps)
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState<Record<string, StepResult>>({})
   const [currentId, setCurrentId] = useState('')
+  const [selfCheck, setSelfCheck] = useState<ProfileSelfCheckReport | null>(null)
 
   const stopRef = useRef(false)
 
@@ -239,12 +244,27 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
     }
   }, [results, steps.length])
 
+  const runSelfCheck = () => {
+    const report = selfCheckProfile(LEVIASYNTH_PROFILE)
+    setSelfCheck(report)
+    if (report.failures.length === 0) {
+      onNotify(
+        `LS-NRPN 自检通过：${report.total} 个参数 / ${report.samples} 个采样点${
+          report.warnings.length > 0 ? `，${report.warnings.length} 个协议上限提示` : ''
+        }`
+      )
+    } else {
+      onNotify(`LS-NRPN 自检发现 ${report.failures.length} 个不一致`)
+    }
+  }
+
   const exportReport = async (format: 'json' | 'md') => {
     if (format === 'json') {
       const payload = {
         type: 'midi-test-sequence',
         at: new Date().toISOString(),
         summary,
+        selfCheck,
         steps: steps.map((step) => ({
           ...step,
           bytes: step.kind === 'expect' || step.kind === 'sysex' ? undefined : stepBytes(step).bytes,
@@ -299,7 +319,8 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
           {collapsed ? '▸' : '▾'}
         </button>
         <span className="tone-dot" />
-        <div className="msg-heading">
+        <div className="msg-heading is-draggable" onPointerDown={dragStart ?? undefined}>
+          <DragGrip />
           <h2>测试序列</h2>
           <span className="msg-short">TEST</span>
         </div>
@@ -307,6 +328,7 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
           <span className={`rd-count mono${running ? ' is-live' : ''}`}>
             {summary.passed}/{summary.total}
           </span>
+          <WidgetClose />
         </div>
       </header>
 
@@ -339,6 +361,9 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
               >
                 导出 MD
               </button>
+              <button type="button" className="text-btn" disabled={running} onClick={runSelfCheck}>
+                LS-NRPN 自检
+              </button>
             </div>
             <div className="timed-actions">
               {(['note', 'cc', 'pc', 'sysex', 'wait', 'expect'] as StepKind[]).map((kind) => (
@@ -354,6 +379,43 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
               ))}
             </div>
           </div>
+
+          {selfCheck && (
+            <div className="ts-selftest">
+              <div className="ts-selftest-head">
+                <span
+                  className={`rd-tag ts-result is-${selfCheck.failures.length === 0 ? 'pass' : 'fail'}`}
+                >
+                  {selfCheck.failures.length === 0 ? '通过' : `${selfCheck.failures.length} 个失败`}
+                </span>
+                <span className="mono">
+                  {selfCheck.name} · {selfCheck.total} 参数 / {selfCheck.samples} 采样点
+                  {selfCheck.warnings.length > 0 ? ` · ${selfCheck.warnings.length} 个上限提示` : ''}
+                </span>
+                <button type="button" className="text-btn" onClick={() => setSelfCheck(null)}>
+                  清除
+                </button>
+              </div>
+              {[...selfCheck.failures, ...selfCheck.warnings].map((item, index) => (
+                <div className="ts-selftest-row" key={`${item.level}-${index}`}>
+                  <span className={`rd-tag ts-result is-${item.level === 'fail' ? 'fail' : 'warn'}`}>
+                    {item.level === 'fail' ? '失败' : '提示'}
+                  </span>
+                  <span className="mono">
+                    {item.param.g} / {item.param.n}
+                  </span>
+                  <span className="mono">{paramAddress(item.param)}</span>
+                  <span className="mono">
+                    {item.value} → 期望 {item.expected}，实际 {item.actual}
+                  </span>
+                  <span className="ts-detail">{item.reason}</span>
+                </div>
+              ))}
+              {selfCheck.failures.length === 0 && selfCheck.warnings.length === 0 && (
+                <div className="ts-detail">全部参数编码与固件解码一致。</div>
+              )}
+            </div>
+          )}
 
           <div className="rd-list ts-list">
             {steps.map((step, index) => {
@@ -548,7 +610,7 @@ export function TestSequenceCard({ collapsed, onToggleCollapse, onSend, onNotify
           </div>
 
           <div className="timed-hint">
-            按顺序执行：Note/CC/PC/SysEx 发送，「等待」暂停，「断言」在超时内收到完全匹配的输入字节即通过。可配合设备回传或 OUT→IN 回环验证。
+            按顺序执行：Note/CC/PC/SysEx 发送，「等待」暂停，「断言」在超时内收到完全匹配的输入字节即通过。「断言」用于匹配设备主动发出的消息（例如转动设备旋钮、按键时设备输出的 CC/Note）；设备收到外部消息后不会原样回发，若要测发送-回传需接物理 OUT→IN 回环。LS-NRPN 自检不需要连接设备，按固件解码规则校验参数表的 NRPN 编码。
           </div>
         </div>
       )}

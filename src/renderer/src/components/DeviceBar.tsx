@@ -10,6 +10,8 @@ import {
 import type { VirtualPorts } from '../lib/virtualPorts'
 import { BookmarkIcon, CheckIcon, ChevronDown, InfoIcon, PlugIcon, BrandLogo } from './icons'
 import { APP_NAME, IS_BRAND_B } from '../lib/brand'
+import { LANG_EVENT, getLang, setLang } from '../lib/i18n'
+import type { Lang } from '../lib/i18n'
 
 interface DeviceBarProps {
   status: MidiStatus
@@ -76,6 +78,45 @@ function useOutsideClose(onClose: () => void) {
 
 function DeviceIcon() {
   return <PlugIcon size={15} className="device-icon" />
+}
+
+function LanguageSwitch() {
+  const [lang, setCurrent] = useState<Lang>(() => getLang())
+  useEffect(() => {
+    const sync = (): void => setCurrent(getLang())
+    const onLang = (event: Event): void =>
+      setCurrent((event as CustomEvent<Lang>).detail ?? getLang())
+    window.addEventListener(LANG_EVENT, onLang)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(LANG_EVENT, onLang)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+  const pick = (next: Lang): void => {
+    setCurrent(next)
+    setLang(next)
+  }
+  return (
+    <div className="lang-switch" role="group" aria-label="Language">
+      <button
+        type="button"
+        className={lang === 'zh' ? 'is-on' : ''}
+        onClick={() => pick('zh')}
+        aria-pressed={lang === 'zh'}
+      >
+        中文
+      </button>
+      <button
+        type="button"
+        className={lang === 'en' ? 'is-on' : ''}
+        onClick={() => pick('en')}
+        aria-pressed={lang === 'en'}
+      >
+        EN
+      </button>
+    </div>
+  )
 }
 
 function InputPicker({
@@ -479,6 +520,8 @@ export function DeviceBar({
           <InfoIcon size={16} />
         </button>
       )}
+
+      {!compact && <LanguageSwitch />}
 
       <div className={`status-pill status-${status}`} title={STATUS_TEXT[status]}>
         <span className="status-dot" />

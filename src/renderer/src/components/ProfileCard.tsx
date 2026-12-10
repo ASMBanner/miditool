@@ -9,6 +9,7 @@ import {
   paramToBytes
 } from '../lib/profiles'
 import type { DeviceProfile, ProfileParam } from '../lib/profiles'
+import { DragGrip, WidgetClose, useWidgetDragStart } from './Widget'
 
 interface Props {
   collapsed: boolean
@@ -18,6 +19,19 @@ interface Props {
 }
 
 const MAX_ROWS = 300
+
+/** 按显示步进取整并限制在参数范围内 */
+function snapValue(p: ProfileParam, value: number): number {
+  const step = p.st ?? 1
+  const snapped = step < 1 ? Math.round(value / step) * step : Math.round(value)
+  const rounded = step < 1 ? Math.round(snapped * 10) / 10 : snapped
+  return Math.max(p.min, Math.min(p.max, rounded))
+}
+
+/** 显示值文本（Cutoff 等带小数的参数保留一位） */
+function formatValue(p: ProfileParam, value: number): string {
+  return p.st !== undefined && p.st < 1 ? value.toFixed(1) : String(Math.round(value))
+}
 
 function loadImported(): DeviceProfile[] {
   const stored = loadJSON<unknown>(STORAGE_KEYS.importedProfiles, [])
@@ -38,6 +52,7 @@ function loadValues(): Record<string, number> {
 }
 
 export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: Props) {
+  const dragStart = useWidgetDragStart()
   const [imported, setImported] = useState<DeviceProfile[]>(loadImported)
   const [profileId, setProfileId] = useState<string>(() => {
     const saved = loadJSON<unknown>(STORAGE_KEYS.profileSelected, null)
@@ -53,7 +68,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
   const [group, setGroup] = useState('VOICE')
   const [values, setValues] = useState<Record<string, number>>(loadValues)
   const [selectedKey, setSelectedKey] = useState<string>('')
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState(true)
 
   const profiles = useMemo(() => [LEVIASYNTH_PROFILE, ...imported], [imported])
   const profile = profiles.find((item) => item.id === profileId) ?? LEVIASYNTH_PROFILE
@@ -112,7 +127,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
 
   const setValue = (p: ProfileParam, value: number, immediate: boolean) => {
     const key = paramKey(p)
-    const clamped = Math.max(p.min, Math.min(p.max, Math.round(value)))
+    const clamped = snapValue(p, value)
     setValues((prev) => ({ ...prev, [key]: clamped }))
     if (immediate || live) sendParam(p, clamped)
   }
@@ -167,12 +182,14 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
           {collapsed ? '▸' : '▾'}
         </button>
         <span className="tone-dot" />
-        <div className="msg-heading">
+        <div className="msg-heading is-draggable" onPointerDown={dragStart ?? undefined}>
+          <DragGrip />
           <h2>设备参数</h2>
           <span className="msg-short">PROFILE</span>
         </div>
         <div className="msg-card-tools">
           <span className="rd-count mono">{profile.params.length} 参数</span>
+          <WidgetClose />
         </div>
       </header>
 
@@ -276,7 +293,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
                   <span className="rd-row-name">{p.n}</span>
                   <span className="rd-row-group">{p.g}</span>
                   <span className="rd-row-addr mono">{paramAddress(p)}</span>
-                  <span className="rd-row-value mono">{value}</span>
+                  <span className="rd-row-value mono">{formatValue(p, value)}</span>
                 </button>
               )
             })}
@@ -295,7 +312,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
                   type="range"
                   min={selected.min}
                   max={selected.max}
-                  step={1}
+                  step={selected.st ?? 1}
                   value={currentValue}
                   onChange={(event) => setValue(selected, Number(event.target.value), false)}
                   onPointerUp={() => setValue(selected, currentValue, true)}
@@ -305,19 +322,20 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
                   type="number"
                   min={selected.min}
                   max={selected.max}
+                  step={selected.st ?? 1}
                   value={currentValue}
                   onChange={(event) => setValue(selected, Number(event.target.value), false)}
                   onBlur={() => setValue(selected, currentValue, true)}
                 />
                 <span className="rd-range mono">
-                  {selected.min}–{selected.max}
+                  {formatValue(selected, selected.min)}–{formatValue(selected, selected.max)}
                 </span>
                 <button
                   type="button"
                   className="rec-btn"
                   onClick={() => {
                     if (sendParam(selected, currentValue)) {
-                      onNotify(`已发送 ${selected.n} = ${currentValue}`)
+                      onNotify(`已发送 ${selected.n} = ${formatValue(selected, currentValue)}`)
                     }
                   }}
                 >
@@ -332,7 +350,8 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
           )}
 
           <div className="timed-hint">
-            Leviasynth 参数表来自 ASC51 linux_project：CC 表、NRPN 表与 UI 参数表合并生成。HYDRASYNTH 暂未加入。
+            参数范围与 Leviasynth 屏幕显示一致（如 Cutoff 0–128、Polyphony 0–8），发送时自动换算为设备内部值。
+            参数表来自 ASC51 linux_project 的 CC 表、NRPN 表与 UI 参数表。HYDRASYNTH 暂未加入。
           </div>
         </div>
       )}

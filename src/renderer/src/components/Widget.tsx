@@ -396,6 +396,17 @@ export function Widget({
   )
 }
 
+/** 供卡片标题区域使用：返回拖动开始处理函数，锁定或无上下文时返回 null */
+export function useWidgetDragStart(): ((event: ReactPointerEvent<HTMLElement>) => void) | null {
+  const drag = useContext(WidgetDragContext)
+  if (!drag || drag.locked) return null
+  return (event) => {
+    const target = event.target as HTMLElement | null
+    if (target?.closest('.drag-grip, button')) return
+    drag.start(event)
+  }
+}
+
 export function DragGrip({ title = '拖动排序，拖到窗口外可弹出为独立窗口' }: { title?: string }) {
   const drag = useContext(WidgetDragContext)
   if (!drag) return null

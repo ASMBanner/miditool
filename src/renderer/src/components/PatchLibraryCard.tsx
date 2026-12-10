@@ -4,6 +4,7 @@ import { onMidiIn } from '../lib/midiBus'
 import { parseHexInput, toHex, toHexByte } from '../lib/midi'
 import { bytesToBase64 } from '../lib/smf'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '../lib/storage'
+import { DragGrip, WidgetClose, useWidgetDragStart } from './Widget'
 
 interface Props {
   collapsed: boolean
@@ -64,6 +65,7 @@ function newId(): string {
 }
 
 export function PatchLibraryCard({ collapsed, onToggleCollapse, onSend, onNotify }: Props) {
+  const dragStart = useWidgetDragStart()
   const [patches, setPatches] = useState<Patch[]>(loadPatches)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState('')
@@ -231,7 +233,8 @@ export function PatchLibraryCard({ collapsed, onToggleCollapse, onSend, onNotify
           {collapsed ? '▸' : '▾'}
         </button>
         <span className="tone-dot" />
-        <div className="msg-heading">
+        <div className="msg-heading is-draggable" onPointerDown={dragStart ?? undefined}>
+          <DragGrip />
           <h2>补丁库</h2>
           <span className="msg-short">PATCH</span>
         </div>
@@ -239,6 +242,7 @@ export function PatchLibraryCard({ collapsed, onToggleCollapse, onSend, onNotify
           <span className={`rd-count mono${capturing ? ' is-live' : ''}`}>
             {capturing ? '捕获中…' : `${patches.length} 条`}
           </span>
+          <WidgetClose />
         </div>
       </header>
 

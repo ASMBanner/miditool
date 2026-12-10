@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveTextFile } from '../lib/files'
 import { onMidiIn } from '../lib/midiBus'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '../lib/storage'
+import { DragGrip, WidgetClose, useWidgetDragStart } from './Widget'
 
 interface Props {
   collapsed: boolean
@@ -93,6 +94,7 @@ function fmt(value: number): string {
 }
 
 export function BenchCard({ collapsed, onToggleCollapse, onSend, onNotify }: Props) {
+  const dragStart = useWidgetDragStart()
   const [config, setConfig] = useState<BenchConfig>(() =>
     loadJSON<BenchConfig>(STORAGE_KEYS.bench, DEFAULT_CONFIG)
   )
@@ -169,7 +171,13 @@ export function BenchCard({ collapsed, onToggleCollapse, onSend, onNotify }: Pro
     const off = onMidiIn((bytes) => {
       const pending = pendingRef.current
       if (!runningRef.current || !pending) return
-      if (!sameBytes(pending.bytes, bytes)) return
+      if (configRef.current.probe === 'identity') {
+        // Identity Request 的回复是 Identity Reply，字节与请求不同；
+        // 设备只对 SysEx 请求应答，因此这里收到任意 SysEx 即视为响应。
+        if (bytes[0] !== 0xf0) return
+      } else if (!sameBytes(pending.bytes, bytes)) {
+        return
+      }
       window.clearTimeout(pending.timer)
       pendingRef.current = null
       const rtt = performance.now() - pending.at
@@ -239,7 +247,8 @@ export function BenchCard({ collapsed, onToggleCollapse, onSend, onNotify }: Pro
           {collapsed ? '▸' : '▾'}
         </button>
         <span className="tone-dot" />
-        <div className="msg-heading">
+        <div className="msg-heading is-draggable" onPointerDown={dragStart ?? undefined}>
+          <DragGrip />
           <h2>延迟基准</h2>
           <span className="msg-short">BENCH</span>
         </div>
@@ -247,6 +256,7 @@ export function BenchCard({ collapsed, onToggleCollapse, onSend, onNotify }: Pro
           <span className={`rd-count mono${running ? ' is-live' : ''}`}>
             {samples.length}/{config.count}
           </span>
+          <WidgetClose />
         </div>
       </header>
 
@@ -438,7 +448,7 @@ export function BenchCard({ collapsed, onToggleCollapse, onSend, onNotify }: Pro
 
           {error && <div className="timed-error">{error}</div>}
           <div className="timed-hint">
-            把 OUT 接到 IN（或使用设备回传）形成回环：每发一条探测消息，等待输入收到完全相同的字节并计算往返时间。超时计为丢包。
+            把 OUT 接到 IN 形成物理回环后，每发一条探测消息，等待输入收到完全相同的字节并计算往返时间。设备收到外部 Note/CC/Clock 后不会原样回发，这类消息必须接回环；Identity Request 例外，设备会直接回 Identity Reply，无需回环。超时计为丢包。
           </div>
         </div>
       )}

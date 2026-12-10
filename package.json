@@ -1,7 +1,7 @@
 {
   "name": "asm-midi-tool",
   "productName": "ASM MIDI TOOL",
-  "version": "1.0.20",
+  "version": "1.0.24",
   "description": "ASM MIDI TOOL - Web MIDI 调试与监听桌面工具",
   "main": "./out/main/index.js",
   "author": "Banner",
@@ -15,6 +15,7 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "build:mac": "npm run build && electron-builder --mac",
+    "build:mac-portable": "npm run build && electron-builder --mac dir --arm64",
     "build:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
