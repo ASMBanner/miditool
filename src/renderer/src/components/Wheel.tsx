@@ -8,6 +8,8 @@ interface WheelProps {
   /** MPE 下 Mod 固定发送到主通道 */
   modChannel?: number
   onSend: (bytes: number[]) => void
+  /** 切换 WHEEL 的输出通道 */
+  onChannelChange?: (channel: number) => void
 }
 
 const PITCH_CENTER = 8192
@@ -196,7 +198,13 @@ function WheelUnit({
   )
 }
 
-export function Wheel({ channel, pitchChannel, modChannel, onSend }: WheelProps) {
+export function Wheel({
+  channel,
+  pitchChannel,
+  modChannel,
+  onSend,
+  onChannelChange
+}: WheelProps) {
   const pitchStatus = ((pitchChannel ?? channel) - 1) & 0x0f
   const modStatus = ((modChannel ?? channel) - 1) & 0x0f
   const pitchLabel = (value: number): string => {
@@ -208,7 +216,23 @@ export function Wheel({ channel, pitchChannel, modChannel, onSend }: WheelProps)
     <section className="wheel-section" aria-label="Pitch Bend 与 Modulation 滚轮">
       <div className="wheel-head">
         <h2>WHEEL</h2>
-        <span className="wheel-ch">CH {channel}</span>
+        {onChannelChange ? (
+          <label className="wheel-ch" title="WHEEL 的 MIDI 输出通道（1–16）">
+            <span>CH</span>
+            <select
+              value={channel}
+              onChange={(event) => onChannelChange(Number(event.target.value))}
+            >
+              {Array.from({ length: 16 }, (_, index) => index + 1).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="wheel-ch">CH {channel}</span>
+        )}
       </div>
       <div className="wheel-pair">
         <WheelUnit

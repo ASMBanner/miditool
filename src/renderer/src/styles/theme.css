@@ -1503,8 +1503,33 @@ input[type='radio'] {
   color: var(--text);
 }
 
-.piano-vel.is-disabled {
+.piano-vel.is-disabled,
+.piano-ch.is-disabled {
   opacity: 0.42;
+}
+
+.piano-ch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+
+.piano-ch select {
+  height: 22px;
+  padding: 0 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.piano-ch select:disabled {
+  cursor: not-allowed;
 }
 
 .vel-pos {
@@ -2231,9 +2256,24 @@ input[type='radio'] {
 }
 
 .wheel-ch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--mono);
   font-size: 9px;
   color: var(--text-faint);
+}
+
+.wheel-ch select {
+  height: 20px;
+  padding: 0 3px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
 }
 
 .wheel-stage {

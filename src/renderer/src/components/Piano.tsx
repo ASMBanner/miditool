@@ -44,10 +44,13 @@ const AT_DRAG_RANGE = 160
 interface PianoProps {
   velocity: number
   volume: number
+  /** MIDI 输出通道 1–16（MPE 模式下固定由引擎分配） */
+  channel: number
   aftertouch: AftertouchMode
   positionVelocity: boolean
   onVelocityChange: (velocity: number) => void
   onVolumeChange: (volume: number) => void
+  onChannelChange: (channel: number) => void
   onAftertouchChange: (mode: AftertouchMode) => void
   onPositionVelocityChange: (enabled: boolean) => void
   onNoteOn: (note: number, velocity: number) => void
@@ -73,10 +76,12 @@ interface HoverInfo {
 export function Piano({
   velocity,
   volume,
+  channel,
   aftertouch,
   positionVelocity,
   onVelocityChange,
   onVolumeChange,
+  onChannelChange,
   onAftertouchChange,
   onPositionVelocityChange,
   onNoteOn,
@@ -256,6 +261,17 @@ export function Piano({
     setAtValues({})
   }, [panicNonce])
 
+  // 切换输出通道时清空按住的音符（主进程会向旧通道发送 All Sound Off）
+  useEffect(() => {
+    for (const hold of holdRef.current.values()) {
+      if (hold.timer) window.clearInterval(hold.timer)
+    }
+    holdRef.current.clear()
+    activeRef.current.clear()
+    setActiveNotes([])
+    setAtValues({})
+  }, [channel])
+
   // 电脑键盘弹奏
   useEffect(() => {
     const pressedKeys = new Map<string, number>()
@@ -378,6 +394,27 @@ export function Piano({
           <span className="piano-hint">A W S E D F T G Y H U J K</span>
         </div>
         <div className="piano-controls">
+          <label
+            className={`piano-ch ${aftertouch === 'mpe' ? 'is-disabled' : ''}`}
+            title={
+              aftertouch === 'mpe'
+                ? 'MPE 模式下由引擎分配主通道与成员通道，无法手动选择'
+                : '虚拟钢琴的 MIDI 输出通道（1–16）'
+            }
+          >
+            <span>Ch</span>
+            <select
+              value={channel}
+              disabled={aftertouch === 'mpe'}
+              onChange={(event) => onChannelChange(Number(event.target.value))}
+            >
+              {Array.from({ length: 16 }, (_, index) => index + 1).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="piano-vol" title="发送 CC7 通道音量到当前输出目标">
             <span>Volume</span>
             <input

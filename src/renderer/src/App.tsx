@@ -71,6 +71,7 @@ import { isVirtualTarget } from './lib/virtualPorts'
 interface PianoSettings {
   velocity: number
   volume: number
+  channel: number
   aftertouch: AftertouchMode
   positionVelocity: boolean
 }
@@ -189,6 +190,7 @@ function loadPiano(): PianoSettings {
   return {
     velocity: clamp(Number.isFinite(stored.velocity) ? (stored.velocity as number) : 100, 1, 127),
     volume: clamp(Number.isFinite(stored.volume) ? (stored.volume as number) : 100, 0, 127),
+    channel: clamp(Number.isFinite(stored.channel) ? (stored.channel as number) : 1, 1, 16),
     aftertouch:
       mode === 'poly' || mode === 'channel' || mode === 'mpe' ? mode : 'off',
     positionVelocity: stored.positionVelocity === true
@@ -421,10 +423,12 @@ export default function App() {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(loadCollapsed)
   const [locked, setLocked] = useState<Record<string, boolean>>(loadLocked)
   const [presetsOpen, setPresetsOpen] = useState(false)
-  const [focusMode] = useState(
+  const [focusMode, setFocusMode] = useState(
     () => loadJSON<boolean>(STORAGE_KEYS.layoutFocus, false) === true
   )
-  const [layoutPreset] = useState(() => loadJSON<string>(STORAGE_KEYS.layoutPreset, ''))
+  const [layoutPreset, setLayoutPreset] = useState(() =>
+    loadJSON<string>(STORAGE_KEYS.layoutPreset, '')
+  )
   const [monitorHeights, setMonitorHeights] = useState<Record<MonitorDir, number>>(loadMonitorHeights)
   const [widgetSizes, setWidgetSizes] = useState<Record<string, WidgetSize>>(loadWidgetSizes)
   const [spaces, setSpaces] = useState<OutputSpace[]>(loadSpaces)
@@ -2070,9 +2074,9 @@ export default function App() {
         }
         return
       }
-      sendBytes([0x90, clamp(note), clamp(velocity)], { silent: true })
+      sendBytes([0x90 | (piano.channel - 1), clamp(note), clamp(velocity)], { silent: true })
     },
-    [piano.aftertouch, sendBytes]
+    [piano.aftertouch, piano.channel, sendBytes]
   )
 
   const stopNote = useCallback(
@@ -2085,9 +2089,9 @@ export default function App() {
         }
         return
       }
-      sendBytes([0x80, clamp(note), 0], { silent: true })
+      sendBytes([0x80 | (piano.channel - 1), clamp(note), 0], { silent: true })
     },
-    [piano.aftertouch, sendBytes]
+    [piano.aftertouch, piano.channel, sendBytes]
   )
 
   const sendAftertouch = useCallback(
@@ -2101,13 +2105,14 @@ export default function App() {
         }
         return
       }
+      const status = mode === 'poly' ? 0xa0 : 0xd0
       const bytes =
         mode === 'poly'
-          ? [0xa0, clamp(note), clamp(pressure)]
-          : [0xd0, clamp(pressure)]
+          ? [status | (piano.channel - 1), clamp(note), clamp(pressure)]
+          : [status | (piano.channel - 1), clamp(pressure)]
       sendBytes(bytes, { silent: true })
     },
-    [sendBytes]
+    [piano.channel, sendBytes]
   )
 
   /** MPE 横向拖动（CC74），发送到该音自己的成员通道 */
@@ -2127,6 +2132,18 @@ export default function App() {
     [sendBytes]
   )
 
+  const changeWheelChannel = useCallback(
+    (channel: number) => {
+      const next = clamp(Math.round(channel), 1, 16)
+      if (next === cards.pitch.channel) return
+      // 切换前先静音旧通道，避免按住的音符卡住
+      sendBytes([0xb0 | (cards.pitch.channel - 1), 120, 0], { silent: true })
+      sendBytes([0xb0 | (cards.pitch.channel - 1), 123, 0], { silent: true })
+      setCards((prev) => ({ ...prev, pitch: { ...prev.pitch, channel: next } }))
+    },
+    [cards.pitch.channel, sendBytes]
+  )
+
   const setVolume = useCallback(
     (volume: number) => {
       const value = clamp(volume, 0, 127)
@@ -2139,9 +2156,21 @@ export default function App() {
         }
         return
       }
-      sendBytes([0xb0, 7, value], { silent: true })
+      sendBytes([0xb0 | (piano.channel - 1), 7, value], { silent: true })
     },
-    [piano.aftertouch, sendBytes]
+    [piano.aftertouch, piano.channel, sendBytes]
+  )
+
+  const changePianoChannel = useCallback(
+    (channel: number) => {
+      const next = clamp(Math.round(channel), 1, 16)
+      if (next === piano.channel) return
+      // 切换前先静音旧通道，避免按住的音符卡住
+      sendBytes([0xb0 | (piano.channel - 1), 120, 0], { silent: true })
+      sendBytes([0xb0 | (piano.channel - 1), 123, 0], { silent: true })
+      setPiano((prev) => ({ ...prev, channel: next }))
+    },
+    [piano.channel, sendBytes]
   )
 
   const toggleCollapse = useCallback((id: string) => {
@@ -2156,13 +2185,35 @@ export default function App() {
     setSpaceEntries((prev) => (prev[spaceId]?.length ? { ...prev, [spaceId]: [] } : prev))
   }, [])
 
-  const toggleWidgetVisibility = useCallback((id: string) => {
-    setHiddenWidgets((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
+  /** 极简/纯监视的铺满布局只适用于它们各自的模块组合，一旦显示额外模块就退出 */
+  const exitFocusLayout = useCallback(() => {
+    setFocusMode((prev) => {
+      if (!prev) return prev
+      saveJSON(STORAGE_KEYS.layoutFocus, false)
+      return false
+    })
+    setLayoutPreset((prev) => {
+      if (!prev) return prev
+      saveJSON(STORAGE_KEYS.layoutPreset, '')
+      return ''
+    })
   }, [])
 
-  const showAllWidgets = useCallback(() => setHiddenWidgets([]), [])
+  const toggleWidgetVisibility = useCallback(
+    (id: string) => {
+      const revealing = hiddenWidgets.includes(id)
+      setHiddenWidgets((prev) =>
+        revealing ? prev.filter((item) => item !== id) : [...prev, id]
+      )
+      if (revealing) exitFocusLayout()
+    },
+    [hiddenWidgets, exitFocusLayout]
+  )
+
+  const showAllWidgets = useCallback(() => {
+    setHiddenWidgets([])
+    exitFocusLayout()
+  }, [exitFocusLayout])
 
   const moveWidget = useCallback(
     (from: string, to: string) => {
@@ -2608,6 +2659,12 @@ export default function App() {
       }
       return
     }
+    if (id === 'wheel') {
+      if (action === 'wheel:channel') {
+        changeWheelChannel(Number(data.channel) || 1)
+      }
+      return
+    }
     if (id !== 'instrument') return
     if (action === 'instrument:settings') {
       setPiano((prev) => ({
@@ -2615,6 +2672,8 @@ export default function App() {
           typeof data.velocity === 'number' ? clamp(data.velocity, 1, 127) : prev.velocity,
         volume:
           typeof data.volume === 'number' ? clamp(data.volume, 0, 127) : prev.volume,
+        channel:
+          typeof data.channel === 'number' ? clamp(data.channel, 1, 16) : prev.channel,
         aftertouch:
           data.aftertouch === 'poly' || data.aftertouch === 'channel' || data.aftertouch === 'off'
             ? data.aftertouch
@@ -2666,6 +2725,7 @@ export default function App() {
     api.publishWidget('instrument', {
       velocity: piano.velocity,
       volume: piano.volume,
+      channel: piano.channel,
       aftertouch: piano.aftertouch,
       positionVelocity: piano.positionVelocity,
       pitchChannel: cards.pitch.channel
@@ -3301,10 +3361,12 @@ export default function App() {
           <Piano
             velocity={piano.velocity}
             volume={piano.volume}
+            channel={piano.channel}
             aftertouch={piano.aftertouch}
             positionVelocity={piano.positionVelocity}
             onVelocityChange={(velocity) => setPiano((prev) => ({ ...prev, velocity }))}
             onVolumeChange={setVolume}
+            onChannelChange={changePianoChannel}
             onAftertouchChange={changeAftertouch}
             onPositionVelocityChange={(positionVelocity) =>
               setPiano((prev) => ({ ...prev, positionVelocity }))
@@ -3346,6 +3408,7 @@ export default function App() {
             modChannel={piano.aftertouch === 'mpe' ? MPE_LOWER_MASTER : undefined}
             collapsed={isCollapsed}
             onSend={sendWheel}
+            onChannelChange={changeWheelChannel}
             onToggleCollapse={() => toggleCollapse(id)}
           />
         </Widget>

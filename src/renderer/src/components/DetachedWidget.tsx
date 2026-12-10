@@ -28,6 +28,7 @@ import type { MidiFileInfo, RecordedEvent } from '../lib/smf'
 interface InstrumentState {
   velocity: number
   volume: number
+  channel: number
   aftertouch: AftertouchMode
   positionVelocity: boolean
   pitchChannel: number
@@ -103,6 +104,7 @@ export function DetachedWidget({ id }: { id: string }) {
   const [instrument, setInstrument] = useState<InstrumentState>({
     velocity: 100,
     volume: 100,
+    channel: 1,
     aftertouch: 'off',
     positionVelocity: false,
     pitchChannel: 1
@@ -178,6 +180,7 @@ export function DetachedWidget({ id }: { id: string }) {
         setInstrument((prev) => ({
           velocity: typeof state.velocity === 'number' ? state.velocity : prev.velocity,
           volume: typeof state.volume === 'number' ? state.volume : prev.volume,
+          channel: typeof state.channel === 'number' ? clamp(state.channel, 1, 16) : prev.channel,
           aftertouch:
             state.aftertouch === 'poly' || state.aftertouch === 'channel'
               ? state.aftertouch
@@ -291,6 +294,23 @@ export function DetachedWidget({ id }: { id: string }) {
     send('instrument:settings', patch)
   }
 
+  const changeInstrumentChannel = (channel: number): void => {
+    const next = clamp(Math.round(channel), 1, 16)
+    if (next === instrument.channel) return
+    midi.send([0xb0 | (instrument.channel - 1), 120, 0])
+    midi.send([0xb0 | (instrument.channel - 1), 123, 0])
+    updateSettings({ channel: next })
+  }
+
+  const changeWheelChannel = (channel: number): void => {
+    const next = clamp(Math.round(channel), 1, 16)
+    if (next === wheelChannel) return
+    midi.send([0xb0 | (wheelChannel - 1), 120, 0])
+    midi.send([0xb0 | (wheelChannel - 1), 123, 0])
+    setWheelChannel(next)
+    send('wheel:channel', { channel: next })
+  }
+
   const title = cardType
     ? MSG_META[cardType]?.label ?? '消息卡片'
     : isSpaceMonitor
@@ -350,20 +370,26 @@ export function DetachedWidget({ id }: { id: string }) {
       <Piano
         velocity={instrument.velocity}
         volume={instrument.volume}
+        channel={instrument.channel}
         aftertouch={instrument.aftertouch}
         positionVelocity={instrument.positionVelocity}
         onVelocityChange={(velocity) => updateSettings({ velocity })}
         onVolumeChange={(volume) => {
           updateSettings({ volume })
-          midi.send([0xb0, 7, clamp(volume)])
+          midi.send([0xb0 | (instrument.channel - 1), 7, clamp(volume)])
         }}
+        onChannelChange={changeInstrumentChannel}
         onAftertouchChange={(aftertouch) => updateSettings({ aftertouch })}
         onPositionVelocityChange={(positionVelocity) => updateSettings({ positionVelocity })}
-        onNoteOn={(note, velocity) => midi.send([0x90, clamp(note), clamp(velocity)])}
-        onNoteOff={(note) => midi.send([0x80, clamp(note), 0])}
+        onNoteOn={(note, velocity) =>
+          midi.send([0x90 | (instrument.channel - 1), clamp(note), clamp(velocity)])
+        }
+        onNoteOff={(note) => midi.send([0x80 | (instrument.channel - 1), clamp(note), 0])}
         onAftertouch={(note, pressure, mode) =>
           midi.send(
-            mode === 'poly' ? [0xa0, clamp(note), clamp(pressure)] : [0xd0, clamp(pressure)]
+            mode === 'poly'
+              ? [0xa0 | (instrument.channel - 1), clamp(note), clamp(pressure)]
+              : [0xd0 | (instrument.channel - 1), clamp(pressure)]
           )
         }
       />
@@ -374,6 +400,7 @@ export function DetachedWidget({ id }: { id: string }) {
         channel={wheelChannel}
         collapsed={false}
         onSend={(bytes) => midi.send(bytes)}
+        onChannelChange={changeWheelChannel}
         onToggleCollapse={() => undefined}
       />
     )

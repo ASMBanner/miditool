@@ -9,6 +9,7 @@ interface WheelCardProps {
   modChannel?: number
   collapsed: boolean
   onSend: (bytes: number[]) => void
+  onChannelChange?: (channel: number) => void
   onToggleCollapse: () => void
 }
 
@@ -18,6 +19,7 @@ export function WheelCard({
   modChannel,
   collapsed,
   onSend,
+  onChannelChange,
   onToggleCollapse
 }: WheelCardProps) {
   return (
@@ -53,6 +55,7 @@ export function WheelCard({
             pitchChannel={pitchChannel}
             modChannel={modChannel}
             onSend={onSend}
+            onChannelChange={onChannelChange}
           />
         </div>
       )}
