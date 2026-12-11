@@ -1,13 +1,18 @@
+import hydrasynthDlxJson from './hydrasynth-dlx.json'
+import hydrasynthDrJson from './hydrasynth-dr.json'
+import hydrasynthExpJson from './hydrasynth-exp.json'
+import hydrasynthKbJson from './hydrasynth-kb.json'
 import leviasynthJson from './leviasynth.json'
 
 /** NRPN 值编码方式（依据设备解码逻辑） */
 export type ProfileEncoding =
   | 'b14' // 14 位直传：raw = value
   | 'x8' // 设备端 raw / 8：发送 raw = value * 8
-  | 'sub7' // 子索引参数：dataMSB = i，dataLSB = value
+  | 'sub7' // 子索引参数：dataMSB = i，dataLSB = value（负值 +0x80）
   | 'semi' // 半音偏移：raw = value + 36
   | 'fine' // 微调偏移：raw = value + 5000
   | 'cent' // 音分偏移：负值 +0x1000
+  | 'cent14' // 音分 14 位：负值 +0x2000
   | 'keytrack' // 键跟踪偏移：raw = value + 200
   | 'arpstep' // 琶音器步进偏移：dataMSB = 0x0E，dataLSB = value + 64
 
@@ -52,6 +57,27 @@ const BUILTIN = leviasynthJson as unknown as DeviceProfile
 /** 内置 Leviasynth 参数表（来自 ASC51 linux_project） */
 export const LEVIASYNTH_PROFILE: DeviceProfile = BUILTIN
 
+/** 内置 Hydrasynth Keyboard 参数表 */
+export const HYDRA_KB_PROFILE: DeviceProfile = hydrasynthKbJson as unknown as DeviceProfile
+/** 内置 Hydrasynth Desktop 参数表 */
+export const HYDRA_DR_PROFILE: DeviceProfile = hydrasynthDrJson as unknown as DeviceProfile
+/** 内置 Hydrasynth Deluxe 参数表 */
+export const HYDRA_DLX_PROFILE: DeviceProfile = hydrasynthDlxJson as unknown as DeviceProfile
+/** 内置 Hydrasynth Explorer 参数表 */
+export const HYDRA_EXP_PROFILE: DeviceProfile = hydrasynthExpJson as unknown as DeviceProfile
+
+/** 全部内置参数表（下拉列表顺序） */
+export const BUILTIN_PROFILES: DeviceProfile[] = [
+  LEVIASYNTH_PROFILE,
+  HYDRA_KB_PROFILE,
+  HYDRA_DR_PROFILE,
+  HYDRA_DLX_PROFILE,
+  HYDRA_EXP_PROFILE
+]
+
+/** 内置参数表 id 集合（用于判断能否移除） */
+export const BUILTIN_PROFILE_IDS = new Set(BUILTIN_PROFILES.map((item) => item.id))
+
 const ENCODINGS: ProfileEncoding[] = [
   'b14',
   'x8',
@@ -59,6 +85,7 @@ const ENCODINGS: ProfileEncoding[] = [
   'semi',
   'fine',
   'cent',
+  'cent14',
   'keytrack',
   'arpstep'
 ]
@@ -162,7 +189,9 @@ export function encodeNrpnValue(
 ): { msb: number; lsb: number } {
   const rounded = Math.round(toInternalValue(p, value))
   if (p.e === 'sub7') {
-    return { msb: p.i ?? 0, lsb: Math.max(0, Math.min(127, rounded)) }
+    // 固件：子索引值 < 0x80 视为有符号单字节，负值加 0x80
+    const lsb = rounded < 0 ? rounded + 0x80 : rounded
+    return { msb: p.i ?? 0, lsb: Math.max(0, Math.min(127, lsb)) }
   }
   if (p.e === 'arpstep') {
     return { msb: 0x0e, lsb: Math.max(0, Math.min(127, rounded + 64)) }
@@ -172,6 +201,7 @@ export function encodeNrpnValue(
   else if (p.e === 'semi') raw = rounded + 36
   else if (p.e === 'fine') raw = rounded + 5000
   else if (p.e === 'cent') raw = rounded < 0 ? rounded + 0x1000 : rounded
+  else if (p.e === 'cent14') raw = rounded < 0 ? rounded + 0x2000 : rounded
   else if (p.e === 'keytrack') raw = rounded + 200
   raw = Math.max(0, Math.min(16383, raw))
   return { msb: (raw >> 7) & 0x7f, lsb: raw & 0x7f }
@@ -219,8 +249,8 @@ export function decodeNrpnValue(p: ProfileParam, msb: number, lsb: number): numb
     if (p.i !== undefined) {
       let value = lsb
       const range = paramInternalRange(p)
-      // 与固件一致：单字节有符号参数范围只会落在 -64~63，0x40~0x7F 是正常正值
-      if (value >= 0x40 && range.min < 0 && range.max <= 63) value -= 0x80
+      // 与固件一致：小于 0x80 的子索引值按有符号单字节处理
+      if (value > range.max) value -= 0x80
       return value
     }
     return (msb << 7) | (lsb & 0x7f)
@@ -229,6 +259,12 @@ export function decodeNrpnValue(p: ProfileParam, msb: number, lsb: number): numb
     if (l === 0x05) return (msb << 7) | lsb
     if (l === 0x03 && msb === 0x0e) return lsb - 64
     return lsb
+  }
+  if (m === 0x41 && l >= 0x01 && l <= 0x04) {
+    // OSC 音分：14 位直传，负值 +0x2000
+    const value = (msb << 7) | (lsb & 0x7f)
+    const range = paramInternalRange(p)
+    return value > range.max ? value - 0x2000 : value
   }
   if (SINGLE_PRECISION_MSB.has(m)) return Math.trunc(((msb << 7) | lsb) / 8)
   if (m >= 0x64 && m <= 0x6b) {
@@ -272,14 +308,16 @@ export interface ProfileSelfCheckReport {
 
 function issueLevel(param: ProfileParam, expected: number): { level: 'fail' | 'warn'; reason: string } {
   const encoding = param.e ?? 'b14'
-  if (encoding === 'sub7' && (expected < 0 || expected > 127)) {
-    return { level: 'warn', reason: '子参数单字节只能表示 0–127' }
+  if (encoding === 'sub7' && (expected < -64 || expected > 127)) {
+    return { level: 'warn', reason: '子参数单字节只能表示 -64–127' }
   }
   if (encoding === 'arpstep' && (expected < -64 || expected > 63)) {
     return { level: 'warn', reason: 'Step Offset 加 64 偏移后只有 7 位，上限 63' }
   }
   if (encoding !== 'sub7' && encoding !== 'arpstep') {
-    const raw = encoding === 'x8' ? expected * 8 : expected
+    let raw = expected
+    if (encoding === 'x8') raw = expected * 8
+    else if (encoding === 'cent14') raw = expected < 0 ? expected + 0x2000 : expected
     if (raw < 0 || raw > 16383) return { level: 'warn', reason: '14 位数据上限 16383' }
   }
   return { level: 'fail', reason: '编码后再按固件规则解码，结果与原值不一致' }

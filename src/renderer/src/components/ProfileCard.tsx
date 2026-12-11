@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { openTextFile, saveTextFile } from '../lib/files'
 import { loadJSON, saveJSON, STORAGE_KEYS } from '../lib/storage'
 import {
-  LEVIASYNTH_PROFILE,
+  BUILTIN_PROFILE_IDS,
+  BUILTIN_PROFILES,
   normalizeProfile,
   paramAddress,
   paramKey,
@@ -56,7 +57,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
   const [imported, setImported] = useState<DeviceProfile[]>(loadImported)
   const [profileId, setProfileId] = useState<string>(() => {
     const saved = loadJSON<unknown>(STORAGE_KEYS.profileSelected, null)
-    return typeof saved === 'string' ? saved : LEVIASYNTH_PROFILE.id
+    return typeof saved === 'string' ? saved : BUILTIN_PROFILES[0].id
   })
   const [channel, setChannel] = useState<number>(() =>
     loadJSON<number>(STORAGE_KEYS.profileChannel, 1)
@@ -70,8 +71,8 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
   const [selectedKey, setSelectedKey] = useState<string>('')
   const [live, setLive] = useState(true)
 
-  const profiles = useMemo(() => [LEVIASYNTH_PROFILE, ...imported], [imported])
-  const profile = profiles.find((item) => item.id === profileId) ?? LEVIASYNTH_PROFILE
+  const profiles = useMemo(() => [...BUILTIN_PROFILES, ...imported], [imported])
+  const profile = profiles.find((item) => item.id === profileId) ?? BUILTIN_PROFILES[0]
 
   const groups = useMemo(() => {
     const set = new Set<string>()
@@ -163,9 +164,9 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
   }
 
   const removeImported = () => {
-    if (profile.id === LEVIASYNTH_PROFILE.id) return
+    if (BUILTIN_PROFILE_IDS.has(profile.id)) return
     setImported((prev) => prev.filter((item) => item.id !== profile.id))
-    setProfileId(LEVIASYNTH_PROFILE.id)
+    setProfileId(BUILTIN_PROFILES[0].id)
   }
 
   const currentValue = selected ? (values[paramKey(selected)] ?? selected.d ?? selected.min) : 0
@@ -243,7 +244,7 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
               <button type="button" className="text-btn" onClick={exportProfile} title="导出当前参数表与数值">
                 导出
               </button>
-              {profile.id !== LEVIASYNTH_PROFILE.id && (
+              {!BUILTIN_PROFILE_IDS.has(profile.id) && (
                 <button type="button" className="text-btn" onClick={removeImported}>
                   移除
                 </button>
@@ -350,8 +351,8 @@ export function ProfileCard({ collapsed, onToggleCollapse, onSend, onNotify }: P
           )}
 
           <div className="timed-hint">
-            参数范围与 Leviasynth 屏幕显示一致（如 Cutoff 0–128、Polyphony 0–8），发送时自动换算为设备内部值。
-            参数表来自 ASC51 linux_project 的 CC 表、NRPN 表与 UI 参数表。HYDRASYNTH 暂未加入。
+            参数范围与设备屏幕显示一致（如 Cutoff 0–128、Polyphony 0–8），发送时自动换算为设备内部值。
+            内置参数表：Leviasynth（ASC51 linux_project），Hydrasynth Keyboard / Desktop / Deluxe / Explorer（各产品 V2.0 工程）。
           </div>
         </div>
       )}
