@@ -127,8 +127,9 @@ input[type='radio'] {
 /* ============ 顶部设备栏 ============ */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(12px, 1.4vw, 22px);
+  gap: clamp(10px, 1.2vw, 22px);
   padding: clamp(8px, 1vh, 12px) clamp(12px, 1.1vw, 18px);
   background: linear-gradient(180deg, rgba(27, 33, 48, 0.9), rgba(17, 21, 29, 0.9));
   border: 1px solid var(--line);
@@ -225,17 +226,55 @@ input[type='radio'] {
   color: var(--text-faint);
 }
 
+/* 窗口变窄时逐级精简次要信息，把宽度让给设备选择器与视图按钮，避免挤压重叠 */
+@media (max-width: 1500px) {
+  .topbar .status-count {
+    display: none;
+  }
+}
+
+@media (max-width: 1360px) {
+  .topbar .brand {
+    min-width: 0;
+  }
+
+  .topbar .brand-copy {
+    display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .topbar .status-text {
+    display: none;
+  }
+}
+
 .device-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  flex: 1 1 300px;
   min-width: 0;
 }
 
 .picker {
   position: relative;
   min-width: 0;
+}
+
+/* 设备选择器等分可用宽度；内容超出时在按钮内裁切，避免两个控件互相重叠 */
+.device-bar .picker {
+  flex: 1 1 0;
+  min-width: 96px;
+}
+
+.topbar:not(.topbar--compact) .device-bar .device-btn {
+  width: 100%;
+  max-width: none;
+}
+
+.picker--end {
+  flex: none;
 }
 
 .picker--end .picker-popover {
@@ -248,8 +287,10 @@ input[type='radio'] {
   align-items: center;
   gap: 8px;
   height: clamp(34px, 4.4vh, 40px);
+  min-width: 0;
   max-width: clamp(200px, 22vw, 300px);
   padding: 0 11px;
+  overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -283,6 +324,7 @@ input[type='radio'] {
   border-radius: 10px;
   color: var(--text-dim);
   font-size: 12.5px;
+  flex: none;
   transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
@@ -685,13 +727,13 @@ input[type='radio'] {
   display: flex;
   flex: 1;
   flex-direction: column;
+  justify-content: center;
   min-height: 0;
 }
 
 .workspace-main.is-focus .widget--instrument .piano-keys {
-  flex: 1;
-  height: auto;
-  min-height: 104px;
+  flex: none;
+  min-height: 0;
 }
 
 .widget {
@@ -1433,7 +1475,10 @@ input[type='radio'] {
 /* ============ 虚拟钢琴 ============ */
 .piano-section {
   --tone: var(--accent);
+  display: flex;
   flex: none;
+  flex-direction: column;
+  min-height: 0;
   padding: clamp(10px, 1.1vh, 14px) clamp(11px, 1vw, 15px) clamp(11px, 1.2vh, 16px);
   background: linear-gradient(180deg, rgba(27, 33, 48, 0.7), rgba(15, 19, 27, 0.92));
   border: 1px solid var(--line);
@@ -1602,15 +1647,16 @@ input[type='radio'] {
   background: var(--accent);
 }
 
+/* 高度由白键的宽高比推导，窗口宽度变化时整块等比例缩放 */
 .piano-keys {
   position: relative;
-  height: clamp(104px, 16vh, 200px);
+  height: auto;
 }
 
 .white-keys {
   display: flex;
+  align-items: stretch;
   gap: 0;
-  height: 100%;
 }
 
 .piano-key {
@@ -1645,7 +1691,12 @@ input[type='radio'] {
 
 .piano-key.white {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  /* 白键高约为宽的 10 倍，键盘高度随窗口宽度等比例缩放 */
+  aspect-ratio: 1 / 10;
+  min-height: 96px;
+  max-height: 220px;
   border-radius: 0 0 7px 7px;
   background: linear-gradient(
     180deg,
@@ -6377,6 +6428,71 @@ body.is-widget-dragging .widget:not(.is-dragging) {
 .ts-selftest-head .mono {
   flex: 1 1 auto;
   word-break: break-all;
+}
+
+.ts-device {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ts-device .timed-input {
+  min-width: 150px;
+  max-width: 240px;
+}
+
+.ts-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--c-cc);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ts-guide.is-backup,
+.ts-guide.is-wait {
+  border-left-color: var(--c-cc);
+  background: color-mix(in srgb, var(--c-cc) 12%, transparent);
+}
+
+.ts-guide.is-done {
+  border-left-color: var(--c-sysex);
+  background: color-mix(in srgb, var(--c-sysex) 12%, transparent);
+}
+
+.ts-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-guide-title {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.ts-guide-action {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ts-guide-hint {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.ts-guide-warn {
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  font-size: 10px;
+  color: var(--text);
 }
 
 .ts-selftest-row {

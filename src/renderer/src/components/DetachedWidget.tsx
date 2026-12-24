@@ -17,7 +17,7 @@ import { RawSend } from './RawSend'
 import { RecorderCard } from './RecorderCard'
 import { RouterCard } from './RouterCard'
 import { SpaceMonitorCard } from './SpaceMonitorCard'
-import { TestSequenceCard } from './TestSequenceCard'
+import { NrpnSelfTestCard } from './NrpnSelfTestCard'
 import { ThruFxCard } from './ThruFxCard'
 import { TimedSend } from './TimedSend'
 import { TransportCard } from './TransportCard'
@@ -97,7 +97,7 @@ const WIDGET_TITLES: Record<string, string> = {
   profile: '设备参数',
   bench: '延迟基准',
   patches: '补丁库',
-  testseq: '测试序列'
+  nrpncheck: 'NRPN 自检'
 }
 
 export function DetachedWidget({ id }: { id: string }) {
@@ -418,13 +418,21 @@ export function DetachedWidget({ id }: { id: string }) {
         onNotify={notify}
       />
     )
-  } else if (id === 'testseq') {
+  } else if (id === 'nrpncheck') {
     body = (
-      <TestSequenceCard
+      <NrpnSelfTestCard
         collapsed={false}
         onToggleCollapse={noop}
         onSend={sendBytes}
         onNotify={notify}
+        outputs={midi.outputTargets
+          .filter((target) => target !== 'all' && !target.startsWith('virtual'))
+          .map((target) => ({
+            id: target,
+            name: midi.outputs.find((item) => item.id === target)?.name ?? target
+          }))}
+        inputs={midi.inputs.filter((item) => midi.selectedInputIds.includes(item.id))}
+        onSendTo={(target, bytes) => midi.sendTo(target, bytes) > 0}
       />
     )
   } else if (id === 'instrument') {
@@ -652,7 +660,7 @@ export function DetachedWidget({ id }: { id: string }) {
         id !== 'recorder' && (
         <DeviceBar
           compact
-          mode="out"
+          mode={id === 'nrpncheck' ? 'both' : 'out'}
           status={midi.status}
           inputs={midi.inputs}
           outputs={midi.outputs}

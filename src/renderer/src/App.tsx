@@ -15,7 +15,7 @@ import { RawSend } from './components/RawSend'
 import { RecorderCard } from './components/RecorderCard'
 import { RouterCard } from './components/RouterCard'
 import { BenchCard } from './components/BenchCard'
-import { TestSequenceCard } from './components/TestSequenceCard'
+import { NrpnSelfTestCard } from './components/NrpnSelfTestCard'
 import { SpaceMonitorCard } from './components/SpaceMonitorCard'
 import { SystemProfilesDialog } from './components/SystemProfilesDialog'
 import { ThruFxCard } from './components/ThruFxCard'
@@ -2460,7 +2460,7 @@ export default function App() {
     if (id === 'profile') return '设备参数'
     if (id === 'bench') return '延迟基准'
     if (id === 'patches') return '补丁库'
-    if (id === 'testseq') return '测试序列'
+    if (id === 'nrpncheck') return 'NRPN 自检'
     if (id === 'monitor:in') return '输入监视器'
     if (id === 'monitor:out') return '输出监视器'
     if (id.startsWith(SPACE_WIDGET_PREFIX)) {
@@ -3044,7 +3044,7 @@ export default function App() {
       )
     }
 
-    if (id === 'profile' || id === 'bench' || id === 'patches' || id === 'testseq') {
+    if (id === 'profile' || id === 'bench' || id === 'patches' || id === 'nrpncheck') {
       const isCollapsed = Boolean(collapsed[id])
       if (detachedWidgets[id]) {
         return renderDockedPlaceholder(id, 'card', widgetTitle(id))
@@ -3068,7 +3068,20 @@ export default function App() {
           {id === 'profile' && <ProfileCard {...cardProps} />}
           {id === 'bench' && <BenchCard {...cardProps} />}
           {id === 'patches' && <PatchLibraryCard {...cardProps} />}
-          {id === 'testseq' && <TestSequenceCard {...cardProps} />}
+          {id === 'nrpncheck' && (
+            <NrpnSelfTestCard
+              {...cardProps}
+              outputs={midi.outputTargets
+                .filter((target) => target !== 'all' && !target.startsWith('virtual'))
+                .map((target) => ({
+                  id: target,
+                  name: midi.outputs.find((item) => item.id === target)?.name ?? target
+                }))}
+              inputs={midi.inputs.filter((item) => midi.selectedInputIds.includes(item.id))}
+              onSendTo={(target, bytes) => midi.sendTo(target, bytes) > 0}
+              onDetach={(position) => detachWidget(id, position)}
+            />
+          )}
         </Widget>
       )
     }

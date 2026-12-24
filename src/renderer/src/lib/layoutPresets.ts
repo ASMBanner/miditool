@@ -21,7 +21,7 @@ export const WIDGET_IDS: string[] = [
   'profile',
   'bench',
   'patches',
-  'testseq'
+  'nrpncheck'
 ]
 
 export type BuiltinLayoutId = 'minimal' | 'standard' | 'monitors' | 'full'

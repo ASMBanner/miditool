@@ -30,7 +30,7 @@ export const STORAGE_KEYS = {
   profileValues: 'midi-studio.profile.values',
   bench: 'midi-studio.bench',
   patches: 'midi-studio.patches',
-  testseq: 'midi-studio.testseq'
+  nrpncheck: 'midi-studio.nrpncheck'
 } as const
 
 export function loadJSON<T>(key: string, fallback: T): T {

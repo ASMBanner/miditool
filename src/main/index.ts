@@ -70,7 +70,7 @@ const detachedWindows = new Map<MonitorDir, BrowserWindow>()
 const widgetWindows = new Map<string, BrowserWindow>()
 const widgetStates = new Map<string, unknown>()
 const WIDGET_ID_PATTERN =
-  /^(card:[a-z]+|nrpn|raw|instrument|wheel|router|diag|timed|transport|zones|mpe|thrufx|recorder|profile|bench|patches|testseq|space:[a-z0-9-]+)$/
+  /^(card:[a-z]+|nrpn|raw|instrument|wheel|router|diag|timed|transport|zones|mpe|thrufx|recorder|profile|bench|patches|nrpncheck|space:[a-z0-9-]+)$/
 let mainWindow: BrowserWindow | null = null
 let monitorCache: MonitorCache | null = null
 
@@ -145,7 +145,7 @@ function widgetWindowSize(id: string): { width: number; height: number } {
   if (id === 'profile') return { width: 540, height: 680 }
   if (id === 'bench') return { width: 560, height: 600 }
   if (id === 'patches') return { width: 720, height: 620 }
-  if (id === 'testseq') return { width: 660, height: 600 }
+  if (id === 'nrpncheck') return { width: 720, height: 700 }
   if (id.startsWith('space:')) return { width: 560, height: 460 }
   return { width: 440, height: 470 }
 }
