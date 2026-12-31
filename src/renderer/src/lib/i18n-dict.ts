@@ -640,5 +640,12 @@ export const EN: Record<string, string> = {
   '未选择输出端口：无法写入参数，请先在顶部 OUT 选择被测设备':
     'No output port selected: nothing can be written; choose the device under test in OUT first',
   '未选择输入端口：收不到设备 Send Patch 回传的结构':
-    'No input port selected: the Send Patch dump cannot be received'
+    'No input port selected: the Send Patch dump cannot be received',
+  'Breath 呼吸 (CC2)': 'Breath (CC2)',
+  'Cutoff 截止 (CC74)': 'Cutoff (CC74)',
+  '未选图形': 'No chart data',
+  '图形依据的数据类型，可多选叠加': 'Chart data types; select multiple to overlay',
+  '要添加的 CC 控制器编号（0-127）': 'CC controller number to add (0-127)',
+  '把该 CC 编号加入图形': 'Add this CC number to the chart',
+  '添加': 'Add'
 }

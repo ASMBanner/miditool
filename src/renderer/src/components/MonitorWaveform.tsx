@@ -13,6 +13,7 @@ const HIT_R = 10
 
 interface PlotPoint {
   entry: LogEntry
+  seriesKey: string
   velocity: number
   x: number
   y: number
@@ -21,6 +22,7 @@ interface PlotPoint {
 
 interface HoverState {
   entry: LogEntry
+  seriesKey: string
   left: number
   top: number
   below: boolean
@@ -35,12 +37,31 @@ function resolveColor(tone: string): string {
 
 export type GraphMetric = 'velocity' | 'at' | 'pitch' | 'note' | 'program' | 'cc'
 
+/** 一条要绘制的数据序列；cc 序列通过 ccNumber 指定控制器编号 */
+export interface GraphSeries {
+  key: string
+  metric: GraphMetric
+  ccNumber?: number
+}
+
+/** 多序列叠加时的区分色 */
+export const SERIES_PALETTE = [
+  '#5ee0c0',
+  '#fbbf24',
+  '#c084fc',
+  '#38bdf8',
+  '#f472b6',
+  '#a3e635',
+  '#fb923c',
+  '#94a3b8'
+]
+
 /** 按所选数据类型取 0-127 的数值画点 */
-function valueOf(entry: LogEntry, metric: GraphMetric, ccNumber: number): number | null {
+function valueOf(entry: LogEntry, series: GraphSeries): number | null {
   const [status = 0, d1 = 0, d2 = 0] = entry.bytes
   if (status < 0x80 || status >= 0xf0) return null
   const kind = status & 0xf0
-  switch (metric) {
+  switch (series.metric) {
     case 'velocity':
       return kind === 0x90 && d2 > 0 ? d2 : null
     case 'at':
@@ -57,7 +78,7 @@ function valueOf(entry: LogEntry, metric: GraphMetric, ccNumber: number): number
     case 'program':
       return kind === 0xc0 ? d1 : null
     case 'cc':
-      return kind === 0xb0 && d1 === ccNumber ? d2 : null
+      return kind === 0xb0 && d1 === (series.ccNumber ?? 0) ? d2 : null
     default:
       return null
   }
@@ -75,26 +96,22 @@ function noteOf(entry: LogEntry): number | null {
 
 interface MonitorWaveformProps {
   entries: LogEntry[]
-  metric: GraphMetric
-  ccNumber: number
+  series: GraphSeries[]
   paused: boolean
   keyBaseNote: number
 }
 
 export function MonitorWaveform({
   entries,
-  metric,
-  ccNumber,
+  series,
   paused,
   keyBaseNote
 }: MonitorWaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const entriesRef = useRef(entries)
   entriesRef.current = entries
-  const metricRef = useRef(metric)
-  metricRef.current = metric
-  const ccRef = useRef(ccNumber)
-  ccRef.current = ccNumber
+  const seriesRef = useRef(series)
+  seriesRef.current = series
   const keyBaseRef = useRef(keyBaseNote)
   keyBaseRef.current = keyBaseNote
   const pausedRef = useRef(paused)
@@ -173,40 +190,49 @@ export function MonitorWaveform({
       }
       const now = frozenAtRef.current ?? realNow
       const list = entriesRef.current
-      const activeMetric = metricRef.current
-      const activeCc = ccRef.current
+      const active = seriesRef.current
+      const single = active.length === 1
       const points: PlotPoint[] = []
       for (let i = list.length - 1; i >= 0 && points.length < MAX_POINTS; i--) {
         const entry = list[i]
         const age = now - entry.time
         if (age > WINDOW_MS) break
         if (age < 0) continue
-        const value = valueOf(entry, activeMetric, activeCc)
-        if (value === null) continue
-        // 音高类图形沿用钢琴琴键的彩虹色，颜色即可对应到具体音高
-        const note =
-          activeMetric === 'velocity' || activeMetric === 'at' || activeMetric === 'note'
-            ? noteOf(entry)
-            : null
-        let color: string
-        if (note !== null) {
-          color = `hsl(${Math.round(keyHue(note, keyBaseRef.current))} 78% 72%)`
-        } else {
-          const tone = entry.parsed.tone
-          let cached = colorCache.current.get(tone)
-          if (!cached) {
-            cached = resolveColor(tone)
-            colorCache.current.set(tone, cached)
+        for (let si = 0; si < active.length && points.length < MAX_POINTS; si++) {
+          const item = active[si]
+          const value = valueOf(entry, item)
+          if (value === null) continue
+          let color: string
+          if (!single) {
+            // 叠加多条曲线时按序列固定配色，便于区分
+            color = SERIES_PALETTE[si % SERIES_PALETTE.length]
+          } else {
+            // 单条曲线时，音高类图形沿用钢琴琴键的彩虹色，颜色即可对应到具体音高
+            const note =
+              item.metric === 'velocity' || item.metric === 'at' || item.metric === 'note'
+                ? noteOf(entry)
+                : null
+            if (note !== null) {
+              color = `hsl(${Math.round(keyHue(note, keyBaseRef.current))} 78% 72%)`
+            } else {
+              const tone = entry.parsed.tone
+              let cached = colorCache.current.get(tone)
+              if (!cached) {
+                cached = resolveColor(tone)
+                colorCache.current.set(tone, cached)
+              }
+              color = cached
+            }
           }
-          color = cached
+          points.push({ entry, seriesKey: item.key, velocity: value, x: xOf(age), y: yOf(value), color })
         }
-        points.push({ entry, velocity: value, x: xOf(age), y: yOf(value), color })
       }
       pointsRef.current = points
 
       const hovered = hoverRef.current
       for (const point of points) {
-        const isHovered = hovered?.entry.id === point.entry.id
+        const isHovered =
+          hovered?.entry.id === point.entry.id && hovered.seriesKey === point.seriesKey
         if (isHovered) {
           ctx.beginPath()
           ctx.arc(point.x, point.y, POINT_R + 2.4, 0, Math.PI * 2)
@@ -222,7 +248,12 @@ export function MonitorWaveform({
       }
 
       // 悬停的点已被时间滚出窗口时收起提示
-      if (hovered && !points.some((point) => point.entry.id === hovered.entry.id)) {
+      if (
+        hovered &&
+        !points.some(
+          (point) => point.entry.id === hovered.entry.id && point.seriesKey === hovered.seriesKey
+        )
+      ) {
         setHover(null)
       }
     }
@@ -252,7 +283,8 @@ export function MonitorWaveform({
       if (hoverRef.current) setHover(null)
       return
     }
-    if (hoverRef.current?.entry.id === best.entry.id) return
+    if (hoverRef.current?.entry.id === best.entry.id && hoverRef.current.seriesKey === best.seriesKey)
+      return
     // 左右留出半个提示框的宽度，靠近边缘时不裁切
     const edge = Math.min(92, rect.width / 2)
     const left = Math.min(rect.width - edge, Math.max(edge, best.x))
@@ -260,6 +292,7 @@ export function MonitorWaveform({
     const below = best.y < 64
     setHover({
       entry: best.entry,
+      seriesKey: best.seriesKey,
       left,
       top: below ? best.y + 12 : best.y - 8,
       below

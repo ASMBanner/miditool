@@ -2744,6 +2744,104 @@ input[type='radio'] {
   grid-column: 1 / -1;
 }
 
+/* 图形数据类型：单列多选、可叠加多条曲线 */
+.graph-metric {
+  min-width: 0;
+}
+
+.graph-metric .monitor-filter-btn {
+  max-width: 168px;
+  cursor: pointer;
+}
+
+.monitor-filter-pop.graph-metric-pop {
+  grid-template-columns: 1fr;
+  width: 216px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.monitor-filter-pop.graph-metric-pop .monitor-filter-row:first-child {
+  grid-column: auto;
+}
+
+.graph-cc-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px 3px;
+  margin-top: 2px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.graph-cc-add input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  outline: none;
+}
+
+.graph-cc-add input:focus {
+  border-color: rgba(94, 224, 192, 0.5);
+}
+
+.graph-cc-add button {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.graph-cc-add button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(94, 224, 192, 0.5);
+}
+
+.graph-cc-add button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.graph-legend {
+  position: absolute;
+  top: 4px;
+  left: 36px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  max-width: calc(100% - 82px);
+  pointer-events: none;
+  font-size: 9.5px;
+  color: var(--text-dim);
+}
+
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.graph-legend-item i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
 .monitor-filter-row {
   display: flex;
   align-items: center;

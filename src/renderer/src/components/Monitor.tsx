@@ -6,8 +6,8 @@ import type { MpeInputSnapshot } from '../lib/mpeInput'
 import { clamp } from '../lib/midi'
 import { loadJSON, saveJSON } from '../lib/storage'
 import { CheckIcon, ChevronDown, ChevronUp, DockIcon, PauseIcon, PlayIcon, PopoutIcon, TrashIcon } from './icons'
-import { MonitorWaveform } from './MonitorWaveform'
-import type { GraphMetric } from './MonitorWaveform'
+import { MonitorWaveform, SERIES_PALETTE } from './MonitorWaveform'
+import type { GraphMetric, GraphSeries } from './MonitorWaveform'
 import { DragGrip, WidgetClose } from './Widget'
 
 const OUTSIDE_MARGIN = 8
@@ -46,8 +46,6 @@ const CATEGORY_SHORT: Record<Category, string> = {
 /** 统计条速率与通道活跃度的采样窗口（毫秒） */
 const STATS_WINDOW = 2000
 
-const CC_PRESETS = [1, 7, 10, 11, 64]
-
 const CHANNEL_VALUES = Array.from({ length: 16 }, (_, index) => String(index + 1))
 
 /** 日志检索文本：类型、解析内容、来源设备、通道、十六进制（含去空格形式） */
@@ -57,21 +55,35 @@ function entrySearchText(entry: LogEntry): string {
   return `${entry.parsed.label} ${entry.parsed.summary} ${entry.device ?? ''} ${channel} ${hex} ${hex.replace(/\s+/g, '')}`.toLowerCase()
 }
 
-const METRIC_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'velocity', label: 'Velocity' },
-  { value: 'at', label: 'AT' },
-  { value: 'pitch', label: 'Pitch Bend' },
-  { value: 'note', label: 'Note 音高' },
-  { value: 'program', label: 'Program' },
-  { value: 'cc-1', label: 'Mod 调制 (CC1)' },
-  { value: 'cc-7', label: 'Volume 音量 (CC7)' },
-  { value: 'cc-10', label: 'Pan 声像 (CC10)' },
-  { value: 'cc-11', label: 'Expression 表情 (CC11)' },
-  { value: 'cc-64', label: 'Sustain 延音 (CC64)' },
-  { value: 'cc-custom', label: 'CC 自定义…' }
+const GRAPH_PRESETS: Array<{ key: string; metric: GraphMetric; label: string }> = [
+  { key: 'velocity', metric: 'velocity', label: 'Velocity' },
+  { key: 'at', metric: 'at', label: 'AT' },
+  { key: 'pitch', metric: 'pitch', label: 'Pitch Bend' },
+  { key: 'note', metric: 'note', label: 'Note 音高' },
+  { key: 'program', metric: 'program', label: 'Program' },
+  { key: 'cc:1', metric: 'cc', label: 'Mod 调制 (CC1)' },
+  { key: 'cc:2', metric: 'cc', label: 'Breath 呼吸 (CC2)' },
+  { key: 'cc:7', metric: 'cc', label: 'Volume 音量 (CC7)' },
+  { key: 'cc:10', metric: 'cc', label: 'Pan 声像 (CC10)' },
+  { key: 'cc:11', metric: 'cc', label: 'Expression 表情 (CC11)' },
+  { key: 'cc:64', metric: 'cc', label: 'Sustain 延音 (CC64)' },
+  { key: 'cc:74', metric: 'cc', label: 'Cutoff 截止 (CC74)' }
 ]
 
-const METRIC_VALUES = ['velocity', 'at', 'pitch', 'note', 'program', 'cc']
+const GRAPH_PRESET_KEYS = new Set(GRAPH_PRESETS.map((option) => option.key))
+
+function isValidMetricKey(key: string): boolean {
+  if (GRAPH_PRESET_KEYS.has(key)) return true
+  const match = /^cc:(\d{1,3})$/.exec(key)
+  return match !== null && Number(match[1]) <= 127
+}
+
+function metricLabel(key: string): string {
+  const preset = GRAPH_PRESETS.find((option) => option.key === key)
+  if (preset) return preset.label
+  if (key.startsWith('cc:')) return `CC ${key.slice(3)}`
+  return key
+}
 
 /** 各类通道消息的字节含义（索引 1 起） */
 const DATA_LABELS: Record<number, string[]> = {
@@ -197,15 +209,31 @@ export function MonitorCard({
   }
   const [graphPaused, setGraphPaused] = useState(false)
   const metricKey = `midi-studio.monitor.metric.${dir}`
-  const [metric, setMetric] = useState<GraphMetric>(() => {
-    const saved = loadJSON<string>(metricKey, 'velocity')
-    return METRIC_VALUES.includes(saved) ? (saved as GraphMetric) : 'velocity'
-  })
   const ccKey = `midi-studio.monitor.cc.${dir}`
-  const [ccNumber, setCcNumber] = useState<number>(() => {
-    const saved = loadJSON<number>(ccKey, 1)
-    return Number.isFinite(saved) ? clamp(Math.round(saved), 0, 127) : 1
+  const [metrics, setMetrics] = useState<string[]>(() => {
+    const saved = loadJSON<unknown>(metricKey, ['velocity'])
+    if (Array.isArray(saved)) {
+      const list = saved.filter(
+        (item): item is string => typeof item === 'string' && isValidMetricKey(item)
+      )
+      return list
+    }
+    // 旧版本保存的是单个数据类型字符串
+    if (typeof saved === 'string') {
+      if (saved === 'cc') {
+        const savedCc = loadJSON<number>(ccKey, 1)
+        const number = Number.isFinite(savedCc) ? clamp(Math.round(savedCc), 0, 127) : 1
+        return [`cc:${number}`]
+      }
+      if (isValidMetricKey(saved)) return [saved]
+    }
+    return ['velocity']
   })
+  const [metricOpen, setMetricOpen] = useState(false)
+  const [metricPos, setMetricPos] = useState<{ top: number; left: number } | null>(null)
+  const metricRef = useRef<HTMLDivElement>(null)
+  const metricPopRef = useRef<HTMLDivElement>(null)
+  const [customCc, setCustomCc] = useState('')
   const splitKey = `midi-studio.monitor.split.${dir}`
   const [ratio, setRatio] = useState<number>(() => {
     const saved = loadJSON<number>(splitKey, 0.55)
@@ -241,28 +269,70 @@ export function MonitorCard({
   }, [deviceFilter, deviceKey])
 
   useEffect(() => {
-    saveJSON(metricKey, metric)
-  }, [metric, metricKey])
+    saveJSON(metricKey, metrics)
+  }, [metrics, metricKey])
+
+  const series = useMemo<GraphSeries[]>(
+    () =>
+      metrics.map((key) => ({
+        key,
+        metric: key.startsWith('cc:') ? 'cc' : (key as GraphMetric),
+        ccNumber: key.startsWith('cc:') ? Number(key.slice(3)) : undefined
+      })),
+    [metrics]
+  )
+
+  const toggleMetric = (key: string): void => {
+    setMetrics((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    )
+  }
+
+  const addCustomCc = (): void => {
+    if (customCc === '') return
+    const number = clamp(Math.round(Number(customCc) || 0), 0, 127)
+    const key = `cc:${number}`
+    setMetrics((prev) => (prev.includes(key) ? prev : [...prev, key]))
+    setCustomCc('')
+  }
+
+  const openMetricPop = (): void => {
+    const rect = metricRef.current?.getBoundingClientRect()
+    if (rect) {
+      const width = 216
+      const height = 336
+      const below = rect.bottom + 4
+      const top = below + height > window.innerHeight ? Math.max(8, rect.top - height - 4) : below
+      setMetricPos({
+        top,
+        left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
+      })
+    }
+    setMetricOpen(true)
+  }
+
+  const extraCcKeys = metrics.filter(
+    (key) => key.startsWith('cc:') && !GRAPH_PRESET_KEYS.has(key)
+  )
+  const metricSummary = metrics.length === 0 ? '未选图形' : metrics.map(metricLabel).join(' + ')
 
   useEffect(() => {
-    saveJSON(ccKey, ccNumber)
-  }, [ccNumber, ccKey])
-
-  const metricSelectValue =
-    metric === 'cc'
-      ? CC_PRESETS.includes(ccNumber)
-        ? `cc-${ccNumber}`
-        : 'cc-custom'
-      : metric
-
-  const changeMetric = (value: string): void => {
-    if (value.startsWith('cc-')) {
-      setMetric('cc')
-      if (value !== 'cc-custom') setCcNumber(Number(value.slice(3)))
-      return
+    if (!metricOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target as Node
+      if (metricRef.current?.contains(target) || metricPopRef.current?.contains(target)) return
+      setMetricOpen(false)
     }
-    setMetric(value as GraphMetric)
-  }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setMetricOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [metricOpen])
 
   useEffect(() => {
     saveJSON(splitKey, ratio)
@@ -636,35 +706,88 @@ export function MonitorCard({
         )}
 
         {!collapsed && (
-          <select
-            className="pane-filter"
-            value={metricSelectValue}
-            aria-label="图形数据类型"
-            title="图形依据的数据类型"
-            onChange={(event) => changeMetric(event.target.value)}
-          >
-            {METRIC_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {!collapsed && metric === 'cc' && (
-          <label className="graph-cc" title="要绘制的 CC 控制器编号（0-127）">
-            CC
-            <input
-              type="number"
-              min={0}
-              max={127}
-              value={ccNumber}
-              aria-label="CC 控制器编号"
-              onChange={(event) =>
-                setCcNumber(clamp(Math.round(Number(event.target.value) || 0), 0, 127))
-              }
-            />
-          </label>
+          <div className="monitor-filter graph-metric" ref={metricRef}>
+            <button
+              type="button"
+              className={`pane-filter monitor-filter-btn${metricOpen ? ' is-open' : ''}`}
+              onClick={() => (metricOpen ? setMetricOpen(false) : openMetricPop())}
+              title="图形依据的数据类型，可多选叠加"
+              aria-haspopup="true"
+              aria-expanded={metricOpen}
+            >
+              <span className="monitor-filter-label">{metricSummary}</span>
+              <ChevronDown size={11} />
+            </button>
+            {metricOpen && (
+              <div
+                className="monitor-filter-pop graph-metric-pop"
+                role="group"
+                aria-label="图形数据类型"
+                ref={metricPopRef}
+                style={metricPos ? { top: metricPos.top, left: metricPos.left } : undefined}
+              >
+                {GRAPH_PRESETS.map((option) => {
+                  const checked = metrics.includes(option.key)
+                  return (
+                    <button
+                      type="button"
+                      className="monitor-filter-row"
+                      key={option.key}
+                      onClick={() => toggleMetric(option.key)}
+                    >
+                      <span className={`monitor-filter-check${checked ? ' is-on' : ''}`}>
+                        {checked && <CheckIcon size={10} />}
+                      </span>
+                      <span>{option.label}</span>
+                    </button>
+                  )
+                })}
+                {extraCcKeys.map((key) => {
+                  const checked = metrics.includes(key)
+                  return (
+                    <button
+                      type="button"
+                      className="monitor-filter-row"
+                      key={key}
+                      onClick={() => toggleMetric(key)}
+                    >
+                      <span className={`monitor-filter-check${checked ? ' is-on' : ''}`}>
+                        {checked && <CheckIcon size={10} />}
+                      </span>
+                      <span>{metricLabel(key)}</span>
+                    </button>
+                  )
+                })}
+                <div className="graph-cc-add">
+                  <span>CC</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={127}
+                    value={customCc}
+                    placeholder="0-127"
+                    aria-label="CC 控制器编号"
+                    title="要添加的 CC 控制器编号（0-127）"
+                    onChange={(event) => setCustomCc(event.target.value.replace(/[^\d]/g, ''))}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        addCustomCc()
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={addCustomCc}
+                    disabled={customCc === ''}
+                    title="把该 CC 编号加入图形"
+                  >
+                    添加
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="monitor-actions">
@@ -1062,10 +1185,21 @@ export function MonitorCard({
             />
 
             <div className="monitor-graph" style={{ flex: `${1 - ratio} 1 0` }}>
+              {series.length > 1 && (
+                <div className="graph-legend">
+                  {series.map((item, index) => (
+                    <span className="graph-legend-item" key={item.key}>
+                      <i
+                        style={{ background: SERIES_PALETTE[index % SERIES_PALETTE.length] }}
+                      />
+                      {metricLabel(item.key)}
+                    </span>
+                  ))}
+                </div>
+              )}
               <MonitorWaveform
                 entries={filtered}
-                metric={metric}
-                ccNumber={ccNumber}
+                series={series}
                 paused={paused || graphPaused}
                 keyBaseNote={keyBaseNote}
               />
