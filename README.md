@@ -2,7 +2,7 @@
 
 MIDI Studio 是一款基于 Electron + React + TypeScript 的桌面 MIDI 调试与监听工具。界面参考 StudioCode 的 Web MIDI Tester，并针对桌面使用做了增强：可视化钢琴、Pitch/Mod 滚轮、IN/OUT 双向事件监视器、消息预设、任意字节发送，以及可拖拽的模块化工作区。
 
-[下载 Windows 安装包](https://github.com/ASMBanner68m31/miditool/releases/latest) · [使用交流与问答](https://github.com/ASMBanner68m31/miditool/discussions) · [查看星标](https://github.com/ASMBanner68m31/miditool/stargazers)
+[下载 Windows 安装包](https://github.com/ASMBanner/miditool/releases/latest) · [使用交流与问答](https://github.com/ASMBanner/miditool/discussions) · [查看星标](https://github.com/ASMBanner/miditool/stargazers)
 
 - 当前版本：1.0.18
 - 平台：Windows（NSIS 安装包）、macOS（DMG）
